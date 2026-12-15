@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="gl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boletíns · Emprego público e discapacidade</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --panel: #fff; --ink: #1c2430; --muted: #5f6b7a; --line: #e3e8ef;
+    --accent: #1f5fae; --accent-soft: #e8f0fb; --disc: #6b3fb3; --disc-soft: #f1ebfb;
+    --ok: #1d7a4f; --warn: #a15c00;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #16324f; color: #fff; padding: 18px 24px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  header p { margin: 4px 0 0; color: #c4d3e6; font-size: 13px; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 18px 20px 60px; display: grid; grid-template-columns: 270px 1fr; gap: 20px; }
+  aside, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  aside { padding: 16px; align-self: start; position: sticky; top: 12px; }
+  aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 8px; }
+  aside h3:first-child { margin-top: 0; }
+  input[type=search], select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  label.chk { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; font-size: 14px; }
+  .cats button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; padding: 5px 8px; border-radius: 6px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; text-align: left; }
+  .cats button:hover { background: var(--bg); }
+  .cats button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .cats span.n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tabs button { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 999px; font: inherit; cursor: pointer; }
+  .tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tabs button.disc.on { background: var(--disc); border-color: var(--disc); }
+  .resumo { padding: 14px 16px; margin-bottom: 14px; border-left: 4px solid var(--accent); }
+  .resumo h2 { font-size: 14px; margin: 0 0 6px; color: var(--accent); }
+  .resumo p { margin: 0; white-space: pre-line; }
+  .stats { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 130px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .dia { font-size: 13px; font-weight: 650; color: var(--muted); margin: 18px 0 8px; }
+  .dia::first-letter { text-transform: uppercase; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .card.disc { border-left: 4px solid var(--disc); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+  .b { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg); color: var(--ink); }
+  .b.bol { background: #16324f; color: #fff; }
+  .b.tipo { background: var(--accent-soft); color: var(--accent); }
+  .b.d { background: var(--disc-soft); color: var(--disc); }
+  .b.prazo { background: #fff4e0; color: var(--warn); }
+  .card h4 { margin: 8px 0 4px; font-size: 15px; font-weight: 600; }
+  .org { font-size: 13px; color: var(--muted); }
+  .res { margin: 8px 0 0; font-size: 14px; }
+  .acc { display: flex; gap: 14px; margin-top: 10px; font-size: 13px; align-items: center; }
+  .acc a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .acc a:hover { text-decoration: underline; }
+  .star { margin-left: auto; border: 0; background: none; font-size: 18px; cursor: pointer; color: #b8c0cc; }
+  .star.on { color: #e0a800; }
+  .baleiro { text-align: center; color: var(--muted); padding: 40px; }
+  .ia { font-size: 11px; color: var(--ok); }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } aside { position: static; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Boletíns · Emprego público e discapacidade</h1>
+  <p id="actualizado"></p>
+</header>
+<div class="wrap">
+  <aside>
+    <h3>Buscar</h3>
+    <input type="search" id="q" placeholder="Posto, concello, organismo…">
+    <h3>Período</h3>
+    <select id="periodo">
+      <option value="ultimo">Último día con datos</option>
+      <option value="7">Últimos 7 días</option>
+      <option value="30">Últimos 30 días</option>
+      <option value="todo">Todo o histórico</option>
+    </select>
+    <h3>Boletín</h3>
+    <div id="boletins"></div>
+    <h3>Tipo de anuncio</h3>
+    <select id="tipo"><option value="">Todos</option></select>
+    <h3>Opcións</h3>
+    <label class="chk"><input type="checkbox" id="soReserva"> Só con prazas reservadas por discapacidade</label>
+    <h3>Profesión / categoría</h3>
+    <div class="cats" id="cats"></div>
+  </aside>
+  <main>
+    <div class="tabs">
+      <button data-tab="emprego" class="on">Emprego público</button>
+      <button data-tab="disc" class="disc">♿ Discapacidade</button>
+      <button data-tab="gardados">★ Gardados</button>
+    </div>
+    <div class="panel resumo" id="resumo" hidden><h2>Resumo do día</h2><p></p></div>
+    <div class="stats" id="stats"></div>
+    <div id="lista"></div>
+  </main>
+</div>
+<script>
+const DATOS = /*__DATOS__*/null;
+const BOLETINS = ["DOG", "BOP A Coruña", "BOP Lugo", "BOP Ourense", "BOP Pontevedra", "BOE"];
+const anuncios = DATOS.anuncios.map(a => ({...a, emprego: !!a.emprego, discapacidade: !!a.discapacidade}))
+  .sort((a, b) => b.data.localeCompare(a.data) || BOLETINS.indexOf(a.boletin) - BOLETINS.indexOf(b.boletin));
+const DIAS = ["domingo", "luns", "martes", "mércores", "xoves", "venres", "sábado"];
+const MESES = ["xaneiro", "febreiro", "marzo", "abril", "maio", "xuño", "xullo", "agosto", "setembro", "outubro", "novembro", "decembro"];
+const dataLonga = s => { const d = new Date(s + "T12:00:00"); return `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
+const estado = { tab: "emprego", cat: "", boletins: new Set(BOLETINS) };
+const almacen = (() => { try { localStorage.setItem("_p", "1"); return localStorage; } catch { return null; } })();
+let gardados = new Set(JSON.parse(almacen?.getItem("boletins_gardados") || "[]"));
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const datas = [...new Set(anuncios.map(a => a.data))].sort().reverse();
+
+$("#actualizado").textContent = `Actualizado: ${DATOS.xerado} · ${anuncios.length} anuncios gardados`;
+$("#boletins").innerHTML = BOLETINS.map(b => `<label class="chk"><input type="checkbox" value="${b}" checked> ${b}</label>`).join("");
+const tipos = [...new Set(anuncios.map(a => a.tipo).filter(Boolean))].sort();
+$("#tipo").innerHTML += tipos.map(t => `<option>${esc(t)}</option>`).join("");
+
+function enPeriodo(a) {
+  const p = $("#periodo").value;
+  if (p === "todo") return true;
+  if (p === "ultimo") return a.data === datas[0];
+  const lim = new Date(datas[0] || Date.now()); lim.setDate(lim.getDate() - Number(p) + 1);
+  return new Date(a.data) >= lim;
+}
+
+function base() {
+  const q = $("#q").value.trim().toLowerCase();
+  const tipo = $("#tipo").value, soRes = $("#soReserva").checked;
+  return anuncios.filter(a => {
+    if (estado.tab === "emprego" && !a.emprego) return false;
+    if (estado.tab === "disc" && !a.discapacidade) return false;
+    if (estado.tab === "gardados" && !gardados.has(a.id)) return false;
+    if (estado.tab !== "gardados" && !enPeriodo(a)) return false;
+    if (!estado.boletins.has(a.boletin)) return false;
+    if (tipo && a.tipo !== tipo) return false;
+    if (soRes && !a.prazas_disc) return false;
+    if (q && !`${a.titulo} ${a.organismo} ${a.resumo} ${a.categoria}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function render() {
+  const xs = base();
+  const cont = {};
+  xs.forEach(a => { const c = a.categoria || "Outros"; cont[c] = (cont[c] || 0) + 1; });
+  if (estado.cat && !cont[estado.cat]) estado.cat = "";
+  $("#cats").innerHTML = [`<button data-cat="" class="${estado.cat ? "" : "on"}">Todas <span class="n">${xs.length}</span></button>`]
+    .concat(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([c, n]) =>
+      `<button data-cat="${esc(c)}" class="${estado.cat === c ? "on" : ""}">${esc(c)} <span class="n">${n}</span></button>`)).join("");
+  const vis = estado.cat ? xs.filter(a => (a.categoria || "Outros") === estado.cat) : xs;
+
+  const conv = vis.filter(a => a.tipo === "Convocatoria / bases" || a.tipo === "Bolsa de emprego" || a.tipo?.startsWith("Oferta")).length;
+  const res = vis.filter(a => a.prazas_disc).length;
+  const prazas = vis.reduce((s, a) => s + (parseInt(a.prazas) || 0), 0);
+  $("#stats").innerHTML = [
+    [vis.length, "anuncios"], [conv, "convocatorias, bolsas e OEP"], [prazas, "prazas mencionadas"], [res, "con reserva discapacidade"]
+  ].map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("");
+
+  const p = $("#periodo").value, r = DATOS.resumos[datas[0]];
+  $("#resumo").hidden = !(r && p === "ultimo" && estado.tab !== "gardados");
+  if (r) $("#resumo p").textContent = r;
+
+  if (!vis.length) { $("#lista").innerHTML = `<div class="baleiro">Non hai anuncios con estes filtros.</div>`; return; }
+  let html = "", dia = "";
+  for (const a of vis) {
+    if (a.data !== dia) {
+      dia = a.data;
+      html += `<div class="dia">${dataLonga(dia)}</div>`;
+    }
+    const badges = [
+      `<span class="b bol">${esc(a.boletin)}</span>`,
+      a.tipo && `<span class="b tipo">${esc(a.tipo)}</span>`,
+      a.categoria && `<span class="b">${esc(a.categoria)}</span>`,
+      a.prazas && `<span class="b">${esc(a.prazas)} praza(s)</span>`,
+      a.grupo && `<span class="b">Grupo ${esc(a.grupo)}</span>`,
+      a.prazo && `<span class="b prazo">Prazo: ${esc(a.prazo)}</span>`,
+      a.discapacidade && `<span class="b d">♿ ${a.prazas_disc ? "Reserva: " + esc(a.prazas_disc) : "Discapacidade"}</span>`,
+    ].filter(Boolean).join("");
+    html += `<div class="card ${a.discapacidade ? "disc" : ""}">
+      <div class="meta">${badges}</div>
+      <h4>${esc(a.titulo)}</h4>
+      <div class="org">${esc(a.organismo || a.seccion)} · ${esc(a.ambito)}</div>
+      ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ""}
+      <div class="acc">
+        ${a.url_pdf ? `<a href="${esc(a.url_pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}
+        ${a.url && a.url !== a.url_pdf ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver no boletín</a>` : ""}
+        ${a.ia ? `<span class="ia">✓ analizado con IA</span>` : ""}
+        <button class="star ${gardados.has(a.id) ? "on" : ""}" data-id="${esc(a.id)}" title="Gardar">★</button>
+      </div></div>`;
+  }
+  $("#lista").innerHTML = html;
+}
+
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); estado.tab = b.dataset.tab; estado.cat = ""; render();
+});
+$("#cats").onclick = e => { const b = e.target.closest("button"); if (b) { estado.cat = b.dataset.cat; render(); } };
+$("#boletins").onchange = e => { e.target.checked ? estado.boletins.add(e.target.value) : estado.boletins.delete(e.target.value); render(); };
+$("#lista").onclick = e => {
+  const s = e.target.closest(".star"); if (!s) return;
+  gardados.has(s.dataset.id) ? gardados.delete(s.dataset.id) : gardados.add(s.dataset.id);
+  almacen?.setItem("boletins_gardados", JSON.stringify([...gardados])); render();
+};
+["#q", "#periodo", "#tipo", "#soReserva"].forEach(s => $(s).addEventListener("input", render));
+render();
+</script>
+</body>
+</html>

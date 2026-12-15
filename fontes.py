@@ -1,0 +1,255 @@
+"""Descarga dos sumarios diarios: BOE, DOG e os catro BOP galegos.
+
+Cada función devolve unha lista de anuncios (dicionarios) co mesmo formato:
+    id, boletin, ambito, data, titulo, organismo, seccion, url, url_pdf, fonte_texto
+`fonte_texto` di de onde sacar o texto completo se fai falta:
+    ("html", url) | ("xml", url) | ("pdf", url, paxina_inicial)
+"""
+from __future__ import annotations
+
+import html
+import re
+import xml.etree.ElementTree as ET
+from datetime import date
+
+import requests
+
+SESSION = requests.Session()
+SESSION.headers["User-Agent"] = "Mozilla/5.0 (BoletinsEmprego/1.0; uso persoal)"
+
+MESES_GL = ["xaneiro", "febreiro", "marzo", "abril", "maio", "xuño", "xullo",
+            "agosto", "setembro", "outubro", "novembro", "decembro"]
+
+
+def http_get(url: str, **kw) -> requests.Response:
+    r = SESSION.get(url, timeout=40, **kw)
+    r.raise_for_status()
+    if "charset" not in r.headers.get("Content-Type", "").lower():
+        r.encoding = r.apparent_encoding
+    return r
+
+
+def limpar(txt: str) -> str:
+    """Quita etiquetas HTML, entidades e espazos de sobra."""
+    txt = re.sub(r"(?s)<(script|style).*?</\1>", " ", txt or "")
+    txt = re.sub(r"<[^>]+>", " ", txt)
+    return re.sub(r"\s+", " ", html.unescape(txt)).strip()
+
+
+def _lista(x):
+    if x is None:
+        return []
+    return x if isinstance(x, list) else [x]
+
+
+def _anuncio(**kw) -> dict:
+    base = dict(id="", boletin="", ambito="", data="", titulo="", organismo="",
+                seccion="", url="", url_pdf="", fonte_texto=None)
+    base.update(kw)
+    return base
+
+
+# --------------------------------------------------------------------- BOE
+# Seccións que interesan: I (disposicións xerais), II.B (oposicións e concursos)
+# e III (outras disposicións: axudas, discapacidade...). Saltamos nomeamentos
+# individuais (II.A), xustiza (IV) e anuncios/contratos (V).
+BOE_SECCIONS = {"1", "2B", "3"}
+
+
+def boe(d: date) -> list[dict]:
+    url = f"https://www.boe.es/datosabiertos/api/boe/sumario/{d:%Y%m%d}"
+    r = SESSION.get(url, headers={"Accept": "application/json"}, timeout=40)
+    if r.status_code == 404:  # domingos non hai BOE
+        return []
+    r.raise_for_status()
+    out = []
+    for diario in _lista(r.json()["data"]["sumario"]["diario"]):
+        for sec in _lista(diario.get("seccion")):
+            if sec.get("codigo") not in BOE_SECCIONS:
+                continue
+            for dep in _lista(sec.get("departamento")):
+                grupos = [(e.get("nombre", ""), _lista(e.get("item"))) for e in _lista(dep.get("epigrafe"))]
+                grupos.append(("", _lista(dep.get("item"))))
+                for epigrafe, items in grupos:
+                    for it in items:
+                        pdf = it.get("url_pdf") or {}
+                        out.append(_anuncio(
+                            id=it["identificador"], boletin="BOE", ambito="Estatal",
+                            data=d.isoformat(), titulo=it.get("titulo", ""),
+                            organismo=dep.get("nombre", "") + (f" · {epigrafe}" if epigrafe else ""),
+                            seccion=sec.get("nombre", ""),
+                            url=it.get("url_html", ""),
+                            url_pdf=pdf.get("texto", "") if isinstance(pdf, dict) else str(pdf),
+                            fonte_texto=("xml", it.get("url_xml")) if it.get("url_xml") else None,
+                        ))
+    return out
+
+
+# --------------------------------------------------------------------- DOG
+def dog(d: date) -> list[dict]:
+    """O RSS do DOG só trae o número do día, así que só serve para hoxe."""
+    r = http_get("https://www.xunta.gal/diario-oficial-galicia/rss/Sumario_gl.rss")
+    root = ET.fromstring(r.content)
+    out = []
+    for it in root.iter("item"):
+        link = it.findtext("link") or ""
+        m = re.search(r"/Publicados/\d{4}/(\d{8})/", link)
+        if not m or m.group(1) != f"{d:%Y%m%d}":
+            continue
+        partes = [limpar(p) for p in re.split(r"</?br\s*/?>", it.findtext("description") or "")]
+        out.append(_anuncio(
+            id="DOG-" + link.rsplit("/", 1)[-1].replace("_gl.html", ""),
+            boletin="DOG", ambito="Galicia", data=d.isoformat(),
+            titulo=limpar(it.findtext("title")),
+            seccion=partes[0] if partes else "",
+            organismo=partes[1] if len(partes) > 1 else "",
+            url=link, url_pdf="", fonte_texto=("html", link),
+        ))
+    return out
+
+
+# --------------------------------------------------------------- BOP Coruña
+def bop_coruna(d: date) -> list[dict]:
+    r = http_get(f"https://bop.dacoruna.gal/bopportal/cambioBoletin?fechaInput={d:%d}%2f{d:%m}%2f{d:%Y}")
+    t = r.text
+    info = re.search(r'id\s*=\s*"infoBoletin".*?>(.*?)</a>', t, re.S)
+    cab = limpar(info.group(1)).lower() if info else ""
+    if f"{d.day} de {MESES_GL[d.month - 1]} de {d.year}" not in cab:
+        return []  # ese día non houbo boletín
+    base = f"https://bop.dacoruna.gal/bopportal/publicado/{d:%Y}/{d:%m}/{d:%d}/"
+    out = []
+    for bloque in re.findall(r'class\s*=\s*"bloqueAnuncio"(.*?)</div>', t, re.S):
+        h3 = re.findall(r"<h[34][^>]*>(.*?)</h[34]>", bloque, re.S)
+        ligs = re.findall(r'<a\s+href\s*=\s*"([^"]+)"[^>]*>(.*?)</a>', bloque, re.S)
+        if len(ligs) < 2:
+            continue
+        num = limpar(ligs[0][1])
+        pdf = ligs[0][0]
+        html_v = next((h for h, _ in ligs if h.endswith(".html")), "")
+        out.append(_anuncio(
+            id=f"BOPC-{num}", boletin="BOP A Coruña", ambito="A Coruña", data=d.isoformat(),
+            titulo=limpar(ligs[1][1]), organismo=" · ".join(limpar(h) for h in h3),
+            seccion="", url=base + (html_v or pdf), url_pdf=base + pdf,
+            fonte_texto=("html", base + html_v) if html_v else ("pdf", base + pdf, 1),
+        ))
+    return out
+
+
+# ----------------------------------------------------------- BOP Pontevedra
+def bop_pontevedra(d: date) -> list[dict]:
+    r = http_get(f"https://boppo.depo.gal/detalle/-/boppo/{d:%Y}/{d:%m}/{d:%d}")
+    raiz = "https://boppo.depo.gal"
+    patron = re.compile(
+        r'<li[^>]*>\s*<span class="pub">(.*?)</span>\s*<a class="botDescPDF" href="([^"]+)"[^>]*>.*?</a>'
+        r'\s*<p class="sumario"><a href="([^"]+)">(.*?)</a>', re.S)
+    marca = f"/{d:%Y}/{d:%m}/{d:%d}/"
+    out = []
+    for org, pdf, det, tit in patron.findall(r.text):
+        if marca not in pdf:
+            continue
+        num = det.rstrip("/").rsplit("/", 1)[-1]
+        out.append(_anuncio(
+            id=f"BOPPO-{num}", boletin="BOP Pontevedra", ambito="Pontevedra", data=d.isoformat(),
+            titulo=limpar(tit), organismo=limpar(org), url=raiz + det, url_pdf=raiz + pdf,
+            fonte_texto=("pdf", raiz + pdf, 1),
+        ))
+    return out
+
+
+# ----------------------------------------------------------------- BOP Lugo
+def bop_lugo(d: date) -> list[dict]:
+    r = http_get("https://www.deputacionlugo.gal/boletin-oficial-da-provincia-de-lugo/bop/feed.xml")
+    root = ET.fromstring(r.content)
+    raiz = "https://www.deputacionlugo.gal"
+    out = []
+    for it in root.iter("item"):
+        if f"{d:%d/%m/%Y}" not in (it.findtext("title") or ""):
+            continue
+        desc = it.findtext("description") or ""
+        organismo = ""
+        for m in re.finditer(r"<strong>(.*?)</strong>|<a [^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", desc, re.S):
+            if m.group(1) is not None:
+                organismo = limpar(m.group(1))
+                continue
+            href, tit = m.group(2), limpar(m.group(3))
+            rexistro = re.search(r"R\.\s*(\d+)\)", tit)
+            if not rexistro:
+                continue  # é a ligazón ao PDF completo, non un anuncio
+            pax = re.search(r"#page=(\d+)", href)
+            pdf = (raiz + href if href.startswith("/") else href).split("#")[0]
+            out.append(_anuncio(
+                id=f"BOPLU-{d.year}-{rexistro.group(1)}", boletin="BOP Lugo", ambito="Lugo",
+                data=d.isoformat(), titulo=re.sub(r"\s*\(P[ÁA]X\..*?\)\s*$", "", tit),
+                organismo=organismo, url=raiz + href if href.startswith("/") else href,
+                url_pdf=pdf, fonte_texto=("pdf", pdf, int(pax.group(1)) if pax else 1),
+            ))
+    return out
+
+
+# -------------------------------------------------------------- BOP Ourense
+def bop_ourense(d: date) -> list[dict]:
+    api = "https://bop.depourense.es/portalapi/api"
+    r = SESSION.get(f"{api}/boletin/getFecha/{d:%Y%m%d}", headers={"Accept": "application/json"}, timeout=40)
+    if r.status_code >= 400:
+        return []
+    r.encoding = "utf-8"
+    out = []
+    for bloque in _lista(r.json()):
+        for e in _lista((bloque.get("boletin") or {}).get("edictos")):
+            pdf = f"{api}/edicto/descargar/pdf/{e['id']}/idioma/gl"
+            remitente = e.get("sumarioRemGal") or e.get("sumario") or ""
+            out.append(_anuncio(
+                id=f"BOPOU-{e['id']}", boletin="BOP Ourense", ambito="Ourense", data=d.isoformat(),
+                titulo=limpar(e.get("sumarioGal") or e.get("sumarioCas") or remitente),
+                organismo="", seccion=((e.get("seccion") or {}).get("nombreGal") or ""),
+                url="https://bop.depourense.es/portal/", url_pdf=pdf,
+                fonte_texto=("pdf", pdf, 1),
+            ))
+    return out
+
+
+FONTES = {
+    "BOE": boe,
+    "DOG": dog,
+    "BOP A Coruña": bop_coruna,
+    "BOP Pontevedra": bop_pontevedra,
+    "BOP Lugo": bop_lugo,
+    "BOP Ourense": bop_ourense,
+}
+
+
+# ------------------------------------------------------------ texto completo
+_pdf_cache: dict[str, bytes] = {}
+
+
+def texto_completo(anuncio: dict, max_chars: int = 9000) -> str:
+    """Descarga o texto do anuncio (HTML, XML ou PDF). Devolve "" se falla."""
+    fonte = anuncio.get("fonte_texto")
+    if not fonte:
+        return ""
+    try:
+        tipo, url = fonte[0], fonte[1]
+        if tipo in ("html", "xml"):
+            r = http_get(url)
+            t = r.text
+            if tipo == "xml":
+                m = re.search(r"(?s)<texto>(.*)</texto>", t)
+                t = m.group(1) if m else t
+            else:
+                m = (re.search(r'(?s)id="contenido"[^>]*>(.*?)<div id="pie"', t)  # BOP Coruña
+                     or re.search(r'(?s)<div[^>]+(?:class|id)="[^"]*(?:story|contido|texto|content)[^"]*"[^>]*>(.*)', t))
+                t = m.group(1) if m else t
+            return limpar(t)[:max_chars]
+        if tipo == "pdf":
+            from io import BytesIO
+            from pypdf import PdfReader
+            if url not in _pdf_cache:
+                _pdf_cache[url] = http_get(url).content
+            lector = PdfReader(BytesIO(_pdf_cache[url]))
+            inicio = max(0, int(fonte[2]) - 1)
+            paxinas = lector.pages[inicio:inicio + 4]
+            t = " ".join((p.extract_text() or "") for p in paxinas)
+            return re.sub(r"\s+", " ", t).strip()[:max_chars]
+    except Exception:
+        return ""
+    return ""

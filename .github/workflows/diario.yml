@@ -1,0 +1,68 @@
+name: Boletíns diarios
+
+on:
+  schedule:
+    # De luns a sábado ás 07:30 UTC = 08:30 en Galicia no inverno (09:30 no verán).
+    # GitHub pode atrasar uns minutos as execucións programadas.
+    - cron: "30 7 * * 1-6"
+  workflow_dispatch:        # botón "Run workflow" para lanzalo á man
+
+permissions:
+  contents: write           # para gardar boletins.db no repositorio
+  pages: write              # para publicar a páxina
+  id-token: write
+
+concurrency:
+  group: boletins
+  cancel-in-progress: false
+
+jobs:
+  analizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Analizar os boletíns de hoxe
+        env:
+          TZ: Europe/Madrid
+          PYTHONUTF8: "1"
+          # Opcionais: se non existen, o programa simplemente non usa ese servizo.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CORREO_USUARIO: ${{ secrets.CORREO_USUARIO }}
+          CORREO_CONTRASINAL: ${{ secrets.CORREO_CONTRASINAL }}
+          CORREO_PARA: ${{ secrets.CORREO_PARA }}
+        run: python main.py
+
+      - name: Gardar a base de datos no repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add boletins.db
+          if git diff --cached --quiet; then
+            echo "Sen cambios na base de datos"
+          else
+            git commit -m "Boletíns do $(TZ=Europe/Madrid date +%F)"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - id: publicar
+        uses: actions/deploy-pages@v4

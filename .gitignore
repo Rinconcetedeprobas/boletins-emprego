@@ -1,0 +1,11 @@
+# contrasinais: nunca ao repositorio
+config.ini
+.env
+
+# xerado en cada execución (publícase con GitHub Pages)
+web/
+
+__pycache__/
+*.pyc
+resumos*.json
+para_resumir*.json
