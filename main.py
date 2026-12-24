@@ -22,7 +22,9 @@ from pathlib import Path
 import alertas
 import db
 import fontes
+import ia
 from clasificar import clasificar
+from presentacion import preparar
 
 DIR = Path(__file__).resolve().parent
 
@@ -35,6 +37,7 @@ VARIABLES = {
     "CORREO_CONTRASINAL": ("correo", "contrasinal"),
     "CORREO_PARA": ("correo", "para"),
     "IA_MODELO": ("ia", "modelo"),
+    "IA_PROVEDOR": ("ia", "provedor"),
 }
 
 
@@ -53,23 +56,47 @@ def ler_config() -> configparser.ConfigParser:
         cfg["telegram"]["activar"] = "si"
     if all(os.environ.get(v, "").strip() for v in ("CORREO_USUARIO", "CORREO_CONTRASINAL", "CORREO_PARA")):
         cfg["correo"]["activar"] = "si"
-    # en GitHub Actions só se usa a IA se hai clave da API
-    if os.environ.get("GITHUB_ACTIONS") and not os.environ.get("ANTHROPIC_API_KEY", "").strip():
-        cfg["ia"]["activar"] = "non"
     return cfg
 
 
 def xerar_web(con, cfg) -> Path:
-    anuncios, resumos = db.ultimos(con, cfg.getint("xeral", "dias_web", fallback=90))
-    for a in anuncios:
-        a.pop("extracto", None)  # o texto longo non fai falta na páxina
-    datos = {"xerado": datetime.now().strftime("%d/%m/%Y %H:%M"), "anuncios": anuncios, "resumos": resumos}
+    filas, resumos, fallos = db.ultimos(con, cfg.getint("xeral", "dias_web", fallback=90))
+    # o texto longo e os campos internos non fan falta na páxina
+    fora = {"extracto", "notificado", "creado", "ambito", "seccion"}
+    anuncios = [{k: v for k, v in preparar(a).items() if k not in fora} for a in filas]
+    datos = {"xerado": datetime.now().strftime("%Y-%m-%d %H:%M"), "anuncios": anuncios, "resumos": resumos, "fallos": fallos}
     js = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
     html = (DIR / "plantilla.html").read_text(encoding="utf-8").replace("/*__DATOS__*/null", js)
     saida = DIR / "web" / "index.html"
     saida.parent.mkdir(exist_ok=True)
     saida.write_text(html, encoding="utf-8")
     return saida
+
+
+def pasar_ia(con, cfg, textos: dict[str, str]) -> None:
+    """Analiza o que falte (hoxe e días atrasados) ata esgotar a cota; garda lote a lote."""
+    try:
+        motor = ia.crear(cfg)
+    except Exception as e:
+        print(f"  [IA] Desactivada ({e}). Sigo con palabras clave.")
+        return
+    pendentes = db.pendentes_ia(con)[:cfg.getint("ia", "max_anuncios", fallback=160)]
+    print(f"  [IA] {motor.nome} ({motor.modelo}): {len(pendentes)} anuncios por analizar")
+    feitos, dias = 0, set()
+    try:
+        for i in range(0, len(pendentes), 8):
+            lote = pendentes[i:i + 8]
+            filas = ia.analizar_lote(motor, lote, textos)
+            db.aplicar_ia(con, filas)
+            feitos += len(filas)
+            dias |= {a["data"] for a in lote if a["id"] in {f["id"] for f in filas}}
+        for dia in sorted(dias, reverse=True):
+            r = ia.resumo_do_dia(motor, db.do_dia(con, dia), dia)
+            if r:
+                db.gardar_resumo(con, dia, r["texto"], r["destacados"])
+    except ia.ErroIA as e:
+        print(f"  [IA] Paro aquí: {e}")
+    print(f"  [IA] {feitos} de {len(pendentes)} analizados")
 
 
 def main() -> None:
@@ -104,13 +131,29 @@ def main() -> None:
     if not args.so_web:
         print(f"== Boletíns do {d:%d/%m/%Y} ==")
         anuncios: list[dict] = []
+        caidas: set[str] = set()
         for nome, funcion in fontes.FONTES.items():
             try:
                 xs = funcion(d)
                 print(f"  {nome:15} {len(xs):4} anuncios")
                 anuncios += xs
+                db.gardar_fallo(con, d.isoformat(), nome, False)
             except Exception as e:
+                db.gardar_fallo(con, d.isoformat(), nome, True)
+                caidas.add(nome)
                 print(f"  {nome:15} ERRO: {e}")
+        # recupera os boletíns doutros días que fallaran, se a súa web hoxe si responde
+        for dia, nome in db.fallos_recentes(con, d.isoformat()):
+            if nome in caidas or nome not in fontes.FONTES or nome == "DOG":  # o DOG só ofrece o día actual
+                continue
+            try:
+                xs = fontes.FONTES[nome](date.fromisoformat(dia))
+                print(f"  {nome:15} {len(xs):4} anuncios recuperados do {dia}")
+                anuncios += xs
+                db.gardar_fallo(con, dia, nome, False)
+            except Exception as e:
+                caidas.add(nome)
+                print(f"  {nome:15} segue sen responder para o {dia}: {type(e).__name__}")
 
         # 1) primeira criba por título
         for a in anuncios:
@@ -121,26 +164,25 @@ def main() -> None:
         # 2) texto completo dos candidatos e reclasificación máis fina
         with ThreadPoolExecutor(max_workers=5) as ex:
             textos = dict(zip([a["id"] for a in candidatos], ex.map(fontes.texto_completo, candidatos)))
+        for a in candidatos:  # segunda oportunidade, dunha en unha, para as descargas que fallaron
+            if not textos[a["id"]]:
+                textos[a["id"]] = fontes.texto_completo(a)
+        for a in db.sen_texto(con):
+            t = fontes.texto_completo({"fonte_texto": ("xml", f"https://www.boe.es/diario_boe/xml.php?id={a['id']}")})
+            if t:
+                db.poñer_texto(con, a["id"], t[:1500])
         for a in candidatos:
             clasificar(a, textos.get(a["id"], ""))
             a["extracto"] = textos.get(a["id"], "")[:1500]
 
-        # 3) IA opcional
-        resumo = ""
-        usar_ia = not args.sen_ia and cfg.getboolean("ia", "activar", fallback=True)
-        if usar_ia and candidatos:
-            try:
-                from ia import IA
-                motor = IA(cfg.get("ia", "modelo", fallback="claude-opus-5-5"))
-                print(f"  Analizando con IA ({motor.modelo})...")
-                motor.analizar(candidatos, textos)
-                relevantes = [a for a in candidatos if a["emprego"] or a["discapacidade"]]
-                resumo = motor.resumo_do_dia(relevantes, f"{d:%d/%m/%Y}")
-            except Exception as e:  # sen paquete, sen credenciais, sen rede...
-                print(f"  [IA] Non dispoñible ({e}). Sigo con palabras clave.")
-
         novos = db.gardar(con, candidatos)
-        db.gardar_resumo(con, d.isoformat(), resumo)
+
+        # 3) IA opcional: mellora o que xa está gardado
+        if not args.sen_ia and cfg.getboolean("ia", "activar", fallback=True):
+            pasar_ia(con, cfg, textos)
+        f = con.execute("SELECT texto FROM resumos WHERE data=?", (d.isoformat(),)).fetchone()
+        resumo = f["texto"] if f else ""
+
         emp = sum(a["emprego"] for a in candidatos)
         disc = sum(a["discapacidade"] for a in candidatos)
         print(f"  Gardados: {emp} de emprego, {disc} de discapacidade ({novos} novos)")

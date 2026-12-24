@@ -50,7 +50,7 @@ EXCLUIR = re.compile(
     r"subvenci|\baxudas?\b|\bayudas?\b|padr[oó]n|ordenanza|orzamento|presupuesto|"
     r"contrataci[oó]n d(o|el|e) (servizo|servicio|subministr|suministr|obra)|licitaci|"
     r"expropiaci|relaci[oó]n de (postos|puestos)|\bRPT\b|prezo p[uú]blico|precio p[uú]blico|"
-    r"premios?|becas? de|estatutos|municipalizaci|aparcadoir|aparcamiento|"
+    r"premios?|becas? de|estatutos|municipalizaci|aparcadoir|abastos|mercadillo|aparcamiento|"
     r"contencioso|remisi[oó]n (ao|al) (tribunal|xulgado|juzgado)|(plaza|praza) n\.?\s?[º°o]\.?\s?\d",
     I)
 

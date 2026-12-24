@@ -24,7 +24,8 @@ O ficheiro `.github/workflows/diario.yml` fai que GitHub o execute **de luns a s
 |---|---|
 | `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID` | Alertas por Telegram |
 | `CORREO_USUARIO`, `CORREO_CONTRASINAL`, `CORREO_PARA` | Alertas por correo (Gmail co contrasinal de aplicación) |
-| `ANTHROPIC_API_KEY` | Resumos con IA (de pago, pola API). Sen ela, só palabras clave |
+| `GEMINI_API_KEY` | Titulares e resumos con Gemini. Sen ela, só regras |
+| `ANTHROPIC_API_KEY` | Só se se escolle Claude como provedor (de pago) |
 
 Os secrets non se ven nunca no repositorio nin nos rexistros.
 
@@ -61,19 +62,22 @@ python main.py --abrir
 
 O PC ten que estar aceso (se estaba apagado, a tarefa execútase ao acendelo).
 
-## 4. IA (opcional, recomendable)
+## 4. IA: Gemini (opcional, recomendable)
 
-Sen IA o programa funciona con palabras clave. Coa IA (Claude) cada anuncio leva ademais un
-**resumo en galego**, a clasificación é máis fina, extráense mellor as prazas reservadas por
-discapacidade e o prazo, e xérase un **resumo do día**.
+Sen IA a páxina xa funciona: o posto, as prazas, a quenda e a data límite sácanse do texto con regras.
+Con Gemini cada anuncio leva ademais un titular claro e un **resumo en galego**, afínanse o tipo, as
+prazas reservadas e o prazo, e cada día ten a súa portada («O día en breve») con destacados.
 
-Credenciais (unha das dúas):
-1. `ant auth login` (CLI de Anthropic, inicio de sesión no navegador), ou
-2. unha clave de API de console.anthropic.com na variable de contorno `ANTHROPIC_API_KEY`.
+1. Crea unha clave en https://aistudio.google.com/apikey
+2. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**, nome `GEMINI_API_KEY`.
+   (No PC: variable de contorna `GEMINI_API_KEY`.)
 
-Custo aproximado (~60–100 anuncios relevantes ao día):
-- `claude-opus-5-5` (por defecto, máis preciso): arredor de 0,50–1 $ ao día.
-- `claude-haiku-5-5` (cámbiao en `config.ini`): uns céntimos ao mes.
+O nivel gratuíto ten límites por minuto e por día. O programa espacia as peticións e, se se esgota a cota,
+garda o feito e segue ao día seguinte, tamén cos anuncios atrasados. O modelo cámbiase en `config.exemplo.ini`.
+Tamén se pode usar Claude (de pago): `provedor = claude`, `modelo = claude-opus-5-5` e `ANTHROPIC_API_KEY`.
+
+A clave só se usa no servidor de GitHub: nunca vai na páxina. Por iso o botón «Pregúntalle a Gemini» copia a
+pregunta e abre Gemini, en vez de chamar á IA desde o navegador.
 
 ## 5. Alertas
 
@@ -94,7 +98,8 @@ Custo aproximado (~60–100 anuncios relevantes ao día):
 |---|---|
 | `fontes.py` | Descarga de cada boletín (API do BOE, RSS do DOG e de Lugo, web da Coruña e Pontevedra, API de Ourense) |
 | `clasificar.py` | Clasificación por palabras clave: emprego, discapacidade, tipo, categoría, prazas, prazo, grupo |
-| `ia.py` | Análise con Claude (opcional) |
+| `presentacion.py` | Posto, entidade, zona, quenda e data límite estimada, sen IA |
+| `ia.py` | Análise con Gemini ou Claude (opcional) |
 | `db.py` | Base de datos SQLite |
 | `alertas.py` | Correo e Telegram |
 | `plantilla.html` | Deseño da páxina web |
@@ -102,6 +107,8 @@ Custo aproximado (~60–100 anuncios relevantes ao día):
 
 ## Limitacións coñecidas
 
+- As datas límite son **estimadas** (só descontan festivos estatais): confírmaas sempre nas bases.
+- O BOP de Pontevedra non responde desde os servidores de GitHub; a páxina avisa os días que non se puido ler.
 - Se un boletín cambia o deseño da súa web, o seu lector pode deixar de funcionar
   (verase como `ERRO` na saída; os demais seguen).
 - O DOG só se pode ler o mesmo día (o RSS só ten o número actual).

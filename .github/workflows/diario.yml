@@ -38,6 +38,7 @@ jobs:
           TZ: Europe/Madrid
           PYTHONUTF8: "1"
           # Opcionais: se non existen, o programa simplemente non usa ese servizo.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

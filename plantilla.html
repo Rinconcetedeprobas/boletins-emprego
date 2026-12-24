@@ -3,208 +3,392 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Boletíns · Emprego público e discapacidade</title>
+<title>Prazas públicas en Galicia</title>
+<meta name="description" content="Oposicións, bolsas e emprego público do BOE, o DOG e os BOP galegos, día a día.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
 <style>
-  :root {
-    --bg: #f4f6f9; --panel: #fff; --ink: #1c2430; --muted: #5f6b7a; --line: #e3e8ef;
-    --accent: #1f5fae; --accent-soft: #e8f0fb; --disc: #6b3fb3; --disc-soft: #f1ebfb;
-    --ok: #1d7a4f; --warn: #a15c00;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
-  header { background: #16324f; color: #fff; padding: 18px 24px; }
-  header h1 { margin: 0; font-size: 20px; font-weight: 650; }
-  header p { margin: 4px 0 0; color: #c4d3e6; font-size: 13px; }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 18px 20px 60px; display: grid; grid-template-columns: 270px 1fr; gap: 20px; }
-  aside, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-  aside { padding: 16px; align-self: start; position: sticky; top: 12px; }
-  aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 8px; }
-  aside h3:first-child { margin-top: 0; }
-  input[type=search], select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
-  label.chk { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; font-size: 14px; }
-  .cats button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; padding: 5px 8px; border-radius: 6px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; text-align: left; }
-  .cats button:hover { background: var(--bg); }
-  .cats button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .cats span.n { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-  .tabs button { border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; border-radius: 999px; font: inherit; cursor: pointer; }
-  .tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .tabs button.disc.on { background: var(--disc); border-color: var(--disc); }
-  .resumo { padding: 14px 16px; margin-bottom: 14px; border-left: 4px solid var(--accent); }
-  .resumo h2 { font-size: 14px; margin: 0 0 6px; color: var(--accent); }
-  .resumo p { margin: 0; white-space: pre-line; }
-  .stats { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 130px; }
-  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
-  .stat span { color: var(--muted); font-size: 12px; }
-  .dia { font-size: 13px; font-weight: 650; color: var(--muted); margin: 18px 0 8px; }
-  .dia::first-letter { text-transform: uppercase; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
-  .card.disc { border-left: 4px solid var(--disc); }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
-  .b { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg); color: var(--ink); }
-  .b.bol { background: #16324f; color: #fff; }
-  .b.tipo { background: var(--accent-soft); color: var(--accent); }
-  .b.d { background: var(--disc-soft); color: var(--disc); }
-  .b.prazo { background: #fff4e0; color: var(--warn); }
-  .card h4 { margin: 8px 0 4px; font-size: 15px; font-weight: 600; }
-  .org { font-size: 13px; color: var(--muted); }
-  .res { margin: 8px 0 0; font-size: 14px; }
-  .acc { display: flex; gap: 14px; margin-top: 10px; font-size: 13px; align-items: center; }
-  .acc a { color: var(--accent); text-decoration: none; font-weight: 600; }
-  .acc a:hover { text-decoration: underline; }
-  .star { margin-left: auto; border: 0; background: none; font-size: 18px; cursor: pointer; color: #b8c0cc; }
-  .star.on { color: #e0a800; }
-  .baleiro { text-align: center; color: var(--muted); padding: 40px; }
-  .ia { font-size: 11px; color: var(--ok); }
-  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } aside { position: static; } }
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0f1116);--ink:light-dark(#14161c,#eceef4);--mut:light-dark(#5a5f6e,#a2a8b8);
+  --rule:light-dark(#dfe1e8,#2a2e3a);--soft:light-dark(#f3f4f8,#191c25);
+  --azul:light-dark(#1a3ccc,#9db1ff);--campo:light-dark(#1a3ccc,#182a80);--sol:#ffd84a;
+  --disc:light-dark(#a3126a,#ff9ad0);--disc-s:light-dark(#fdeaf4,#3a1530);
+  --urx:light-dark(#b3300a,#ffab8a);--urx-s:light-dark(#ffeee7,#3c1c10)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+h1,h2,h3,p,dl,dd,ul{margin:0}ul{padding:0;list-style:none}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px;border-radius:6px}
+.app{display:grid;grid-template-columns:344px minmax(0,1fr);min-height:100vh}
+
+/* panel azul: calendario e filtros */
+.lado{background:var(--campo);color:#fff}
+.lado :focus-visible{outline-color:var(--sol)}
+.lado>div{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:26px 24px 32px;scrollbar-width:thin;scrollbar-color:#ffffff55 transparent}
+.marca{font-size:23px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.marca+p{color:#d5dcff;font-size:14px;margin-top:6px}
+.calcab{display:flex;align-items:center;justify-content:space-between;margin:26px 0 8px}
+.calcab b{font-size:17px}.calcab b::first-letter{text-transform:uppercase}
+.calcab button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.calcab button:hover:not(:disabled){background:#ffffff22}.calcab button:disabled{opacity:.3;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal span{font-size:13px;color:#c3cdff;padding:4px 0}
+.cal button,.cal i{font-style:normal;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.cal i{color:#ffffff66}
+.cal button{font-weight:700;background:#ffffff1f}
+.cal button small{font-size:11px;font-weight:500;color:#d5dcff}
+.cal button:hover{background:#ffffff3d}
+.cal button[aria-pressed=true]{background:var(--sol);color:#14161c}
+.cal button[aria-pressed=true] small{color:#14161c}
+.rapidos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.rapidos button{min-height:44px;border-radius:10px;border:1px solid #ffffff59;font-size:14px;font-weight:600}
+.rapidos button:hover{background:#ffffff22}.rapidos button[aria-pressed=true]{background:#fff;color:#1a3ccc;border-color:#fff}
+.varios{display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px;cursor:pointer}
+.lado h2{font-size:15px;margin:22px 0 6px}
+.lado input[type=checkbox]{width:19px;height:19px;accent-color:var(--sol);margin:0;flex:none}
+.op{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;font-size:15px;text-align:left;border-radius:8px;cursor:pointer}
+button.op{padding:0 10px;margin-inline:-10px;width:calc(100% + 20px)}
+button.op:hover{background:#ffffff1f}button.op[aria-pressed=true]{background:#fff;color:#1a3ccc;font-weight:700}
+.op span{margin-left:auto;color:#c3cdff;font-variant-numeric:tabular-nums;font-size:14px}.op[aria-pressed=true] span{color:inherit}
+#abrirlado{display:none}
+
+/* contido */
+main{padding:22px clamp(16px,3.4vw,52px) 80px;max-width:1160px;width:100%}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;font-weight:600;color:var(--mut);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button:focus-visible{outline-offset:-3px}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--azul)}
+.tabs small{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.dia{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:30px 0 20px}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
+h1::first-letter{text-transform:uppercase}
+.dia p{color:var(--mut);margin-top:8px}
+.dia p b{color:var(--ink)}
+.frechas{display:flex;gap:6px;flex:none}
+.frechas button{width:44px;height:44px;border:1px solid var(--rule);border-radius:50%;display:grid;place-items:center}
+.frechas button:hover:not(:disabled){background:var(--soft)}.frechas button:disabled{opacity:.35;cursor:default}
+.breve{background:var(--soft);border-radius:18px;padding:22px 24px;margin-bottom:26px}
+.breve header{display:flex;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;align-items:baseline}
+.breve h2{font-size:19px;letter-spacing:-.01em}.breve header span{font-size:13px;color:var(--mut)}
+.breve>p{font-size:17px;max-width:68ch;margin-top:8px;white-space:pre-line}
+.dest{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 22px;margin-top:12px}
+.dest button{text-align:left;width:100%;height:100%;padding:12px 0;border-top:2px solid var(--ink);display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.dest button:hover b{color:var(--azul);text-decoration:underline;text-underline-offset:3px}
+.dest span{font-size:14px;color:var(--mut)}
+.dest b,.fila h3 span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.busca{position:relative}.busca svg{position:absolute;left:14px;top:14px;color:var(--mut)}
+.busca input{width:100%;height:48px;padding:0 14px 0 44px;border:1px solid light-dark(#8b90a0,#5b6172);border-radius:12px;background:var(--bg);font-size:16px}
+.ferr{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.ferr select,.chip{height:44px;border:1px solid var(--rule);border-radius:12px;padding:0 14px;background:var(--bg);font-size:15px;font-weight:500}
+.ferr select{max-width:100%;padding-right:8px}
+.chip:hover,.ferr select:hover{border-color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.conta{display:flex;align-items:center;gap:4px 16px;margin:14px 0 8px;font-size:15px;color:var(--mut)}
+.conta select{margin-left:auto;height:44px;border:0;background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+.conta button,.lig{color:var(--azul);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sep{font-size:20px;letter-spacing:-.01em;margin:34px 0 8px}.sep::first-letter{text-transform:uppercase}
+.sep small{font-size:14px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:6px}
+.fila{display:grid;grid-template-columns:70px minmax(0,1fr) 148px 44px;gap:18px;padding:18px 0;border-top:1px solid var(--rule);position:relative}
+.fila:hover{background:linear-gradient(90deg,transparent,var(--soft) 5% 95%,transparent)}
+.n{text-align:center;font-size:13px;color:var(--mut);line-height:1.2}
+.n b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1.1;font-variant-numeric:tabular-nums}
+.n svg{width:26px;height:26px;margin-top:4px}
+.fila h3{font-size:18px;line-height:1.28;letter-spacing:-.01em;font-weight:700}
+.fila h3 button{font-weight:inherit;text-align:left;letter-spacing:inherit}
+.fila h3 button::after{content:"";position:absolute;inset:0}
+.fila:hover h3{color:var(--azul)}
+.ent{font-size:15px;color:var(--mut)}
+.res{font-size:15px;margin-top:6px;max-width:68ch;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.et{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.et span{font-size:13px;font-weight:600;padding:2px 9px;border-radius:7px;background:var(--soft)}
+.et .d{background:var(--disc-s);color:var(--disc)}.et .c{background:var(--urx-s);color:var(--urx)}
+.pz{font-size:14px;color:var(--mut);line-height:1.35}.pz b{display:block;font-size:15px;color:var(--ink)}
+.pz.xa b{color:var(--urx)}
+.garda{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mut)}
+.garda:hover{background:var(--soft);color:var(--ink)}
+.garda[aria-pressed=true]{color:var(--azul)}.garda[aria-pressed=true] svg{fill:currentColor}
+.nada{padding:48px 0;border-top:1px solid var(--rule);color:var(--mut)}.nada b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
+#mais{display:block;margin:26px auto 0;min-height:48px;padding:0 24px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600}
+
+/* ficha */
+dialog{border:0;padding:0;margin:0 0 0 auto;width:min(560px,100%);max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--ink);box-shadow:-20px 0 60px #0005}
+dialog::backdrop{background:#0a0d1a80}
+dialog[open]{animation:entra .2s ease-out}@keyframes entra{from{transform:translateX(40px);opacity:0}}
+.fc{display:flex;justify-content:space-between;position:sticky;top:0;background:var(--bg);padding:12px 16px 8px 28px;align-items:center;font-size:14px;color:var(--mut);z-index:2}
+.fc div{display:flex}
+#fcorpo{padding:4px 28px 40px}
+#fcorpo h2{font-size:28px;line-height:1.12;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+#fcorpo h2+p{color:var(--mut);margin-top:6px;font-size:17px}
+#fcorpo h3{font-size:16px;margin:26px 0 6px}
+#fcorpo .ia{font-size:13px;color:var(--mut);margin-top:6px}
+dl{margin-top:20px;border-bottom:1px solid var(--rule)}
+dl div{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+dt{color:var(--mut);font-size:15px}dd{font-weight:600}dd small{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.bt{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.bt a,.bt button{min-height:48px;display:inline-flex;align-items:center;gap:8px;padding:0 18px;border-radius:12px;font-weight:600;text-decoration:none;border:1px solid var(--rule);color:var(--ink)}
+.bt a:hover,.bt button:hover{border-color:var(--mut)}
+.bt .pr{background:light-dark(#1a3ccc,#9db1ff);color:light-dark(#fff,#0f1116);border-color:transparent}
+.ofi{font-size:15px;color:var(--mut);overflow-wrap:anywhere}
+.preg{background:var(--soft);border-radius:16px;padding:18px 20px;margin-top:26px}
+.preg h3{margin:0 0 4px!important}.preg p{font-size:15px;color:var(--mut)}
+.preg .bt{margin-top:12px;gap:8px}.preg .bt button{background:var(--bg);min-height:44px;padding:0 14px;font-size:15px}
+
+@media(max-width:1180px){.fila{grid-template-columns:58px minmax(0,1fr) 44px;gap:14px}.pz{grid-column:2;grid-row:2;margin-top:-4px}.pz b{display:inline}.pz:empty{display:none}.garda{grid-column:3;grid-row:1}}
+@media(max-width:900px){
+  .app{display:block}
+  .lado>div{position:static;max-height:none;padding:16px 16px 14px}
+  .marca+p{display:none}
+  #abrirlado{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin-top:12px;padding:0 16px;border-radius:12px;background:#ffffff24;font-weight:600}
+  #dentro{display:none}.lado.aberto #dentro{display:block;max-width:440px;margin-inline:auto}
+  .calcab{margin-top:12px}
+  main{padding-top:6px}.dia{margin:22px 0 16px}
+  .breve{padding:18px;border-radius:16px}
+}
+@media(max-width:560px){.tabs{gap:18px}.tabs button{font-size:15px;gap:5px}.fila{grid-template-columns:46px minmax(0,1fr) 40px;gap:10px}.n b{font-size:24px}.n{font-size:12px}.fila h3{font-size:17px}
+  .ferr select{flex:1 1 45%}#fcorpo{padding-inline:18px}.fc{padding-left:18px}dl div{grid-template-columns:108px 1fr}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Boletíns · Emprego público e discapacidade</h1>
-  <p id="actualizado"></p>
-</header>
-<div class="wrap">
-  <aside>
-    <h3>Buscar</h3>
-    <input type="search" id="q" placeholder="Posto, concello, organismo…">
-    <h3>Período</h3>
-    <select id="periodo">
-      <option value="ultimo">Último día con datos</option>
-      <option value="7">Últimos 7 días</option>
-      <option value="30">Últimos 30 días</option>
-      <option value="todo">Todo o histórico</option>
-    </select>
-    <h3>Boletín</h3>
-    <div id="boletins"></div>
-    <h3>Tipo de anuncio</h3>
-    <select id="tipo"><option value="">Todos</option></select>
-    <h3>Opcións</h3>
-    <label class="chk"><input type="checkbox" id="soReserva"> Só con prazas reservadas por discapacidade</label>
-    <h3>Profesión / categoría</h3>
-    <div class="cats" id="cats"></div>
-  </aside>
-  <main>
-    <div class="tabs">
-      <button data-tab="emprego" class="on">Emprego público</button>
-      <button data-tab="disc" class="disc">♿ Discapacidade</button>
-      <button data-tab="gardados">★ Gardados</button>
-    </div>
-    <div class="panel resumo" id="resumo" hidden><h2>Resumo do día</h2><p></p></div>
-    <div class="stats" id="stats"></div>
-    <div id="lista"></div>
-  </main>
+<div class="app">
+<aside class="lado" id="lado" aria-label="Días e filtros"><div>
+  <p class="marca">Prazas públicas en Galicia</p>
+  <p>BOE, DOG e os BOP da Coruña, Lugo, Ourense e Pontevedra, lidos cada mañá.</p>
+  <button id="abrirlado" aria-expanded="false" aria-controls="dentro"><span>Calendario e filtros</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div id="dentro">
+    <div class="calcab"><button id="mesant" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><b id="mes" aria-live="polite"></b><button id="messeg" aria-label="Mes seguinte"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="cal" id="cal"></div>
+    <div class="rapidos" id="rapidos"><button data-r="1">Último día</button><button data-r="7">7 días</button><button data-r="0">Todo</button></div>
+    <label class="varios"><input type="checkbox" id="varios"> Escoller varios días</label>
+    <h2>Profesión</h2><div id="cats"></div>
+    <h2>Boletín</h2><div id="bols"></div>
+  </div>
+</div></aside>
+<main>
+  <nav class="tabs" id="tabs" aria-label="Seccións">
+    <button data-t="emprego">Emprego público <small></small></button>
+    <button data-t="disc">Discapacidade <small></small></button>
+    <button data-t="gard">Gardados <small></small></button>
+  </nav>
+  <div class="dia"><div><h1 id="tit"></h1><p id="sub"></p></div>
+    <div class="frechas"><button id="ant" aria-label="Día anterior con datos"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button id="seg" aria-label="Día seguinte con datos"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+  <section class="breve" id="breve"></section>
+  <div class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Busca un posto, concello ou organismo" aria-label="Buscar"></div>
+  <div class="ferr">
+    <select id="zona" aria-label="Onde"><option value="">En calquera sitio</option><option value="galicia">En Galicia</option><option value="estatal">Estatais</option><option value="resto">Resto de España</option></select>
+    <select id="que" aria-label="Que tipo de anuncio"><option value="">Todos os anuncios</option><option value="abertas">Para presentarse</option><option value="oep">Ofertas de emprego (OEP)</option><option value="traslados">Traslados e provisión</option><option value="segue">Listas, exames e cambios</option></select>
+    <button class="chip" id="libre" aria-pressed="false">Sen promoción interna</button>
+    <button class="chip" id="reserva" aria-pressed="false">Con reserva por discapacidade</button>
+  </div>
+  <div class="conta"><span id="conta" aria-live="polite"></span><button id="limpar" hidden>Quitar filtros</button><select id="orde" aria-label="Ordenar"><option value="zona">Galicia primeiro</option><option value="prazo">Remata antes</option><option value="prazas">Máis prazas</option></select></div>
+  <div id="lista"></div>
+  <button id="mais" hidden>Ver máis anuncios</button>
+</main>
 </div>
+<dialog id="ficha" aria-labelledby="ftit"><div class="fc"><span id="fbol"></span><div><button class="garda" id="fgarda" aria-label="Gardar"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button><button class="garda" id="fpecha" aria-label="Pechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div id="fcorpo"></div></dialog>
 <script>
-const DATOS = /*__DATOS__*/null;
-const BOLETINS = ["DOG", "BOP A Coruña", "BOP Lugo", "BOP Ourense", "BOP Pontevedra", "BOE"];
-const anuncios = DATOS.anuncios.map(a => ({...a, emprego: !!a.emprego, discapacidade: !!a.discapacidade}))
-  .sort((a, b) => b.data.localeCompare(a.data) || BOLETINS.indexOf(a.boletin) - BOLETINS.indexOf(b.boletin));
+{
+const D = /*__DATOS__*/null;
+const BOL = ["DOG", "BOP A Coruña", "BOP Lugo", "BOP Ourense", "BOP Pontevedra", "BOE"];
 const DIAS = ["domingo", "luns", "martes", "mércores", "xoves", "venres", "sábado"];
 const MESES = ["xaneiro", "febreiro", "marzo", "abril", "maio", "xuño", "xullo", "agosto", "setembro", "outubro", "novembro", "decembro"];
-const dataLonga = s => { const d = new Date(s + "T12:00:00"); return `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
-const estado = { tab: "emprego", cat: "", boletins: new Set(BOLETINS) };
-const almacen = (() => { try { localStorage.setItem("_p", "1"); return localStorage; } catch { return null; } })();
-let gardados = new Set(JSON.parse(almacen?.getItem("boletins_gardados") || "[]"));
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const datas = [...new Set(anuncios.map(a => a.data))].sort().reverse();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const url = s => /^https?:\/\//.test(s || "") ? esc(s) : "";
+const plano = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const dt = s => new Date(s + "T12:00:00");
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const longa = s => `${DIAS[dt(s).getDay()]}, ${dt(s).getDate()} de ${MESES[dt(s).getMonth()]}`;
+const curta = s => `${dt(s).getDate()} de ${MESES[dt(s).getMonth()]}`;
+const pl = (n, un, moitos) => `${n} ${n === 1 ? un : moitos}`;
+const mem = (() => { try { localStorage.setItem("_p", "1"); return localStorage; } catch { return null; } })();
+const hoxe = iso(new Date());
 
-$("#actualizado").textContent = `Actualizado: ${DATOS.xerado} · ${anuncios.length} anuncios gardados`;
-$("#boletins").innerHTML = BOLETINS.map(b => `<label class="chk"><input type="checkbox" value="${b}" checked> ${b}</label>`).join("");
-const tipos = [...new Set(anuncios.map(a => a.tipo).filter(Boolean))].sort();
-$("#tipo").innerHTML += tipos.map(t => `<option>${esc(t)}</option>`).join("");
+const grupo = a => a.cambio ? "segue" : /^(Conv|Bolsa)/.test(a.tipo) ? "abertas" : /^Oferta/.test(a.tipo) ? "oep" : /^Concurso/.test(a.tipo) ? "traslados" : "segue";
+const X = D.anuncios.map(a => ({...a, g: grupo(a), np: parseInt(a.prazas) || 0, cat: a.categoria || "Outros",
+  txt: plano([a.titular, a.titulo, a.entidade, a.organismo, a.resumo, a.categoria].join(" "))}));
+const porId = new Map(X.map(a => [a.id, a]));
+const datas = [...new Set(X.map(a => a.data))].sort();
+const ult = datas.at(-1);
+let gard = new Set(JSON.parse(mem?.getItem("boletins_gardados") || "[]"));
+const E = {t: "emprego", dias: new Set(ult ? [ult] : []), cat: "", bol: new Set(BOL), libre: false, reserva: false, mes: (ult || hoxe).slice(0, 7), lim: 60};
+$("#zona").value = mem?.getItem("boletins_zona") || "";
 
-function enPeriodo(a) {
-  const p = $("#periodo").value;
-  if (p === "todo") return true;
-  if (p === "ultimo") return a.data === datas[0];
-  const lim = new Date(datas[0] || Date.now()); lim.setDate(lim.getDate() - Number(p) + 1);
-  return new Date(a.data) >= lim;
+const semana = () => { const d = dt(ult); d.setDate(d.getDate() - 6); const l = iso(d); return datas.filter(x => x >= l); };
+const igual = xs => xs.length === E.dias.size && xs.every(x => E.dias.has(x));
+const naTab = a => E.t === "emprego" ? a.emprego : E.t === "disc" ? a.discapacidade : gard.has(a.id);
+const noDia = a => E.t === "gard" || E.dias.has(a.data);
+const quedan = a => a.ata ? Math.round((dt(a.ata) - dt(hoxe)) / 864e5) : null;
+
+// todos os filtros menos o indicado (para que cada contador diga o que habería ao tocalo)
+function pasa(a, sen) {
+  const q = plano($("#q").value.trim()), z = $("#zona").value, w = $("#que").value;
+  return naTab(a) && (sen === "dia" || noDia(a)) && (sen === "cat" || !E.cat || a.cat === E.cat) && (sen === "bol" || E.bol.has(a.boletin))
+    && (!z || a.zona === z) && (!w || a.g === w) && (!E.libre || a.quenda !== "interna") && (!E.reserva || a.prazas_disc)
+    && (!q || q.split(/\s+/).every(p => a.txt.includes(p)));
 }
+const filtrado = () => E.cat || E.bol.size < BOL.length || E.libre || E.reserva || $("#q").value || $("#zona").value || $("#que").value;
 
-function base() {
-  const q = $("#q").value.trim().toLowerCase();
-  const tipo = $("#tipo").value, soRes = $("#soReserva").checked;
-  return anuncios.filter(a => {
-    if (estado.tab === "emprego" && !a.emprego) return false;
-    if (estado.tab === "disc" && !a.discapacidade) return false;
-    if (estado.tab === "gardados" && !gardados.has(a.id)) return false;
-    if (estado.tab !== "gardados" && !enPeriodo(a)) return false;
-    if (!estado.boletins.has(a.boletin)) return false;
-    if (tipo && a.tipo !== tipo) return false;
-    if (soRes && !a.prazas_disc) return false;
-    if (q && !`${a.titulo} ${a.organismo} ${a.resumo} ${a.categoria}`.toLowerCase().includes(q)) return false;
-    return true;
-  });
-}
-
-function render() {
-  const xs = base();
-  const cont = {};
-  xs.forEach(a => { const c = a.categoria || "Outros"; cont[c] = (cont[c] || 0) + 1; });
-  if (estado.cat && !cont[estado.cat]) estado.cat = "";
-  $("#cats").innerHTML = [`<button data-cat="" class="${estado.cat ? "" : "on"}">Todas <span class="n">${xs.length}</span></button>`]
-    .concat(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([c, n]) =>
-      `<button data-cat="${esc(c)}" class="${estado.cat === c ? "on" : ""}">${esc(c)} <span class="n">${n}</span></button>`)).join("");
-  const vis = estado.cat ? xs.filter(a => (a.categoria || "Outros") === estado.cat) : xs;
-
-  const conv = vis.filter(a => a.tipo === "Convocatoria / bases" || a.tipo === "Bolsa de emprego" || a.tipo?.startsWith("Oferta")).length;
-  const res = vis.filter(a => a.prazas_disc).length;
-  const prazas = vis.reduce((s, a) => s + (parseInt(a.prazas) || 0), 0);
-  $("#stats").innerHTML = [
-    [vis.length, "anuncios"], [conv, "convocatorias, bolsas e OEP"], [prazas, "prazas mencionadas"], [res, "con reserva discapacidade"]
-  ].map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("");
-
-  const p = $("#periodo").value, r = DATOS.resumos[datas[0]];
-  $("#resumo").hidden = !(r && p === "ultimo" && estado.tab !== "gardados");
-  if (r) $("#resumo p").textContent = r;
-
-  if (!vis.length) { $("#lista").innerHTML = `<div class="baleiro">Non hai anuncios con estes filtros.</div>`; return; }
-  let html = "", dia = "";
-  for (const a of vis) {
-    if (a.data !== dia) {
-      dia = a.data;
-      html += `<div class="dia">${dataLonga(dia)}</div>`;
-    }
-    const badges = [
-      `<span class="b bol">${esc(a.boletin)}</span>`,
-      a.tipo && `<span class="b tipo">${esc(a.tipo)}</span>`,
-      a.categoria && `<span class="b">${esc(a.categoria)}</span>`,
-      a.prazas && `<span class="b">${esc(a.prazas)} praza(s)</span>`,
-      a.grupo && `<span class="b">Grupo ${esc(a.grupo)}</span>`,
-      a.prazo && `<span class="b prazo">Prazo: ${esc(a.prazo)}</span>`,
-      a.discapacidade && `<span class="b d">♿ ${a.prazas_disc ? "Reserva: " + esc(a.prazas_disc) : "Discapacidade"}</span>`,
-    ].filter(Boolean).join("");
-    html += `<div class="card ${a.discapacidade ? "disc" : ""}">
-      <div class="meta">${badges}</div>
-      <h4>${esc(a.titulo)}</h4>
-      <div class="org">${esc(a.organismo || a.seccion)} · ${esc(a.ambito)}</div>
-      ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ""}
-      <div class="acc">
-        ${a.url_pdf ? `<a href="${esc(a.url_pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}
-        ${a.url && a.url !== a.url_pdf ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver no boletín</a>` : ""}
-        ${a.ia ? `<span class="ia">✓ analizado con IA</span>` : ""}
-        <button class="star ${gardados.has(a.id) ? "on" : ""}" data-id="${esc(a.id)}" title="Gardar">★</button>
-      </div></div>`;
+function calendario() {
+  const [y, m] = E.mes.split("-").map(Number), n = {};
+  X.forEach(a => { if (pasa(a, "dia")) n[a.data] = (n[a.data] || 0) + 1; });
+  $("#mes").textContent = `${MESES[m - 1]} ${y}`;
+  $("#mesant").disabled = !datas.length || E.mes <= datas[0].slice(0, 7);
+  $("#messeg").disabled = !datas.length || E.mes >= ult.slice(0, 7);
+  let h = [["L", "luns"], ["M", "martes"], ["M", "mércores"], ["X", "xoves"], ["V", "venres"], ["S", "sábado"], ["D", "domingo"]].map(([l, t]) => `<span title="${t}">${l}</span>`).join("");
+  h += "<i></i>".repeat((new Date(y, m - 1, 1).getDay() + 6) % 7);
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    const s = `${E.mes}-${String(d).padStart(2, "0")}`;
+    h += datas.includes(s) ? `<button data-d="${s}" aria-pressed="${E.t !== "gard" && E.dias.has(s)}" aria-label="${longa(s)}, ${pl(n[s] || 0, "anuncio", "anuncios")}">${d}<small>${n[s] || 0}</small></button>` : `<i>${d}</i>`;
   }
-  $("#lista").innerHTML = html;
+  $("#cal").innerHTML = h;
+  const r = {1: ult ? [ult] : [], 7: ult ? semana() : [], 0: datas};
+  document.querySelectorAll("#rapidos button").forEach(b => b.setAttribute("aria-pressed", E.t !== "gard" && igual(r[b.dataset.r]) && (b.dataset.r !== "0" || !igual(r[7]))));
 }
 
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
-  b.classList.add("on"); estado.tab = b.dataset.tab; estado.cat = ""; render();
-});
-$("#cats").onclick = e => { const b = e.target.closest("button"); if (b) { estado.cat = b.dataset.cat; render(); } };
-$("#boletins").onchange = e => { e.target.checked ? estado.boletins.add(e.target.value) : estado.boletins.delete(e.target.value); render(); };
-$("#lista").onclick = e => {
-  const s = e.target.closest(".star"); if (!s) return;
-  gardados.has(s.dataset.id) ? gardados.delete(s.dataset.id) : gardados.add(s.dataset.id);
-  almacen?.setItem("boletins_gardados", JSON.stringify([...gardados])); render();
+function cabeceira(vis) {
+  const ds = [...E.dias].sort(), un = ds.length === 1 && E.t !== "gard";
+  $("#tit").textContent = E.t === "gard" ? "Os teus gardados" : un ? longa(ds[0]) : ds.length ? `Do ${ds[0].slice(0, 7) === ds.at(-1).slice(0, 7) ? dt(ds[0]).getDate() : curta(ds[0])} ao ${curta(ds.at(-1))}` : "Escolle un día";
+  const ab = vis.filter(a => a.g === "abertas"), pz = ab.reduce((s, a) => s + a.np, 0);
+  const fallos = un && D.fallos?.[ds[0]] || [];
+  $("#sub").innerHTML = E.t === "gard" ? "Quedan neste navegador, sen conta nin rexistro." :
+    `<b>${pl(ab.length, "convocatoria", "convocatorias")}</b> para presentarse${pz ? `, con polo menos <b>${pl(pz, "praza", "prazas")}</b>` : ""}.`
+    + (fallos.length ? ` Non se puido ler: ${esc(fallos.join(", "))}.` : "");
+  $(".frechas").hidden = E.t === "gard";
+  $("#ant").disabled = !ds.length || ds[0] <= datas[0]; $("#seg").disabled = !ds.length || ds.at(-1) >= ult;
+  $("#abrirlado span").textContent = E.t === "gard" ? "Calendario e filtros" : `${un ? longa(ds[0]) : pl(ds.length, "día", "días")} · filtros`;
+}
+
+function breve(vis) {
+  const c = $("#breve"), ds = [...E.dias], r = ds.length === 1 && E.t === "emprego" ? D.resumos[ds[0]] : null;
+  let dest = (r?.destacados || []).map(x => ({a: porId.get(x.id), m: x.motivo})).filter(x => x.a).slice(0, 4);
+  const auto = !dest.length;
+  if (auto) dest = vis.filter(a => a.g === "abertas" && a.quenda !== "interna" && (quedan(a) ?? 0) >= 0)
+    .map(a => ({a, p: (a.zona === "galicia" ? 40 : 0) + Math.min(a.np, 60) + (a.prazas_disc ? 15 : 0)})).sort((x, y) => y.p - x.p).slice(0, 3)
+    .map(({a}) => ({a, m: [a.np && pl(a.np, "praza", "prazas"), a.prazas_disc && "con reserva por discapacidade"].filter(Boolean).join(", ")}));
+  c.hidden = E.t === "gard" || filtrado() || (!r && dest.length < 2);
+  if (c.hidden) return;
+  c.innerHTML = `<header><h2>${r ? "O día en breve" : "Por onde empezar"}</h2><span>${r ? "Resumo escrito por IA" : "Escollidas por número de prazas, Galicia primeiro"}</span></header>`
+    + (r ? `<p>${esc(r.texto)}</p>` : "")
+    + `<ul class="dest">${dest.map(({a, m}) => `<li><button data-id="${esc(a.id)}"><b>${esc(a.titular)}</b><span>${esc(a.entidade)}</span>${m ? `<span>${esc(m)}</span>` : ""}</button></li>`).join("")}</ul>`;
+}
+
+function prazo(a) {
+  const q = quedan(a);
+  if (q === null) return a.prazo && a.g === "abertas" ? `<b>${esc(a.prazo)}</b> ${a.conta_desde === "outra publicación" ? "desde outra publicación" : "mira desde cando contan"}` : "";
+  return q < 0 ? `<b>Prazo rematado</b> arredor do ${curta(a.ata)}` : `<b>${q === 0 ? "Remata hoxe" : `${q === 1 ? "Queda" : "Quedan"} ${pl(q, "día", "días")}`}</b> ata o ${curta(a.ata)} aprox.`;
+}
+const etiquetas = a => [
+  a.cambio ? `<span class="c">Cambio ou resolución</span>` : a.g !== "abertas" && a.tipo ? `<span>${esc(a.tipo)}</span>` : "",
+  a.discapacidade ? `<span class="d">${a.prazas_disc ? (/^\d+$/.test(a.prazas_disc) ? `${pl(+a.prazas_disc, "praza reservada", "prazas reservadas")} por discapacidade` : "Reserva por discapacidade") : "Discapacidade"}</span>` : "",
+  a.quenda === "interna" ? "<span>Só promoción interna</span>" : a.quenda === "libre" && a.g === "abertas" ? "<span>Acceso libre</span>" : "",
+  a.grupo ? `<span>Grupo ${esc(a.grupo)}</span>` : ""].join("");
+const ICO = `<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h5M10 16h5"/></svg>`;
+const fila = a => { const q = quedan(a); return `<li class="fila">
+  <div class="n">${a.np ? `<b>${a.np}</b>${a.np === 1 ? "praza" : "prazas"}` : ICO}</div>
+  <div><h3><button data-id="${esc(a.id)}"><span>${esc(a.titular)}</span></button></h3><p class="ent">${esc(a.entidade)} · ${esc(a.boletin)}</p>
+  ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ""}<div class="et">${etiquetas(a)}</div></div>
+  <div class="pz${q !== null && q >= 0 && q <= 5 ? " xa" : ""}">${prazo(a)}</div>
+  <button class="garda" data-g="${esc(a.id)}" aria-pressed="${gard.has(a.id)}" aria-label="Gardar ${esc(a.titular)}"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button></li>`; };
+
+const ZO = {galicia: 0, estatal: 1, resto: 2}, GO = {abertas: 0, oep: 1, traslados: 2, segue: 3};
+function ordenar(xs) {
+  const o = $("#orde").value, p = a => { const q = quedan(a); return q === null || q < 0 ? 1e6 : q; };
+  const nat = (a, b) => b.data.localeCompare(a.data) || ZO[a.zona] - ZO[b.zona] || GO[a.g] - GO[b.g] || b.np - a.np;
+  return xs.sort(o === "prazo" ? (a, b) => p(a) - p(b) || nat(a, b) : o === "prazas" ? (a, b) => b.np - a.np || nat(a, b) : nat);
+}
+
+function pintar() {
+  const vis = ordenar(X.filter(a => pasa(a)));
+  document.querySelectorAll("#tabs button").forEach(b => {
+    const t = b.dataset.t; b.setAttribute("aria-pressed", t === E.t);
+    b.querySelector("small").textContent = t === "gard" ? X.filter(a => gard.has(a.id)).length : X.filter(a => E.dias.has(a.data) && (t === "disc" ? a.discapacidade : a.emprego)).length;
+  });
+  calendario(); cabeceira(vis); breve(vis);
+  const cc = {}, cb = {};
+  X.forEach(a => { if (pasa(a, "cat")) cc[a.cat] = (cc[a.cat] || 0) + 1; if (pasa(a, "bol")) cb[a.boletin] = (cb[a.boletin] || 0) + 1; });
+  if (E.cat && !cc[E.cat]) cc[E.cat] = 0;
+  $("#cats").innerHTML = [["", "Todas", Object.values(cc).reduce((s, n) => s + n, 0)], ...Object.entries(cc).sort((a, b) => (a[0] === "Outros") - (b[0] === "Outros") || b[1] - a[1]).map(([c, n]) => [c, c, n])]
+    .map(([v, t, n]) => `<button class="op" data-c="${esc(v)}" aria-pressed="${E.cat === v}">${esc(t)}<span>${n}</span></button>`).join("");
+  $("#bols").innerHTML = BOL.map(b => `<label class="op"><input type="checkbox" value="${b}" ${E.bol.has(b) ? "checked" : ""}>${b}<span>${cb[b] || 0}</span></label>`).join("");
+  $("#libre").setAttribute("aria-pressed", E.libre); $("#reserva").setAttribute("aria-pressed", E.reserva);
+  $("#conta").textContent = pl(vis.length, "anuncio", "anuncios"); $("#limpar").hidden = !filtrado();
+  const l = vis.slice(0, E.lim), porDia = $("#orde").value === "zona" && new Set(vis.map(a => a.data)).size > 1;
+  if (!vis.length) {
+    $("#lista").innerHTML = `<div class="nada"><b>${E.t === "gard" && !gard.size ? "Aínda non gardaches nada" : "Nada con estes filtros"}</b>${E.t === "gard" && !gard.size ? "Toca o marcador dun anuncio e aparecerá aquí." : "Proba con máis días no calendario ou quita algún filtro."}</div>`;
+  } else {
+    let h = "", dia = "";
+    for (const a of l) {
+      const k = porDia ? a.data : "*";
+      if (k !== dia) { h += (dia ? "</ul>" : "") + (porDia ? `<h2 class="sep">${longa(k)}<small>${vis.filter(x => x.data === k).length}</small></h2>` : "") + "<ul>"; dia = k; }
+      h += fila(a);
+    }
+    $("#lista").innerHTML = h + "</ul>";
+  }
+  $("#mais").hidden = vis.length <= E.lim;
+}
+const refai = () => { E.lim = 60; pintar(); };
+
+let aberto = null;
+function ficha(id) {
+  const a = porId.get(id); if (!a) return; aberto = a;
+  const q = quedan(a), pdf = url(a.url_pdf), web = url(a.url), dl = [
+    ["Prazas", a.np ? a.np + (a.prazas_disc && /^\d+$/.test(a.prazas_disc) ? `<small>${a.prazas_disc} por discapacidade</small>` : "") : ""],
+    ["Reserva", a.prazas_disc && !/^\d+$/.test(a.prazas_disc) ? "Hai reserva por discapacidade<small>O número está nas bases</small>" : ""],
+    ["Prazo", a.prazo ? esc(a.prazo) + `<small>${q !== null ? `${q < 0 ? "Rematou arredor do" : "Ata o"} ${curta(a.ata)}, data estimada. Confírmaa nas bases.` : a.conta_desde === "outra publicación" ? "Conta desde outra publicación (BOE ou DOG)." : "Mira nas bases desde cando conta."}</small>` : ""],
+    ["Acceso", {libre: "Libre", interna: "Só promoción interna<small>Para quen xa traballa nesa administración</small>", mixta: "Libre e promoción interna"}[a.quenda]],
+    ["Grupo", esc(a.grupo)], ["Profesión", esc(a.categoria)], ["Tipo", esc(a.tipo)], ["Publicado", `${longa(a.data)}<small>${esc(a.boletin)}</small>`]];
+  $("#fbol").textContent = a.boletin;
+  $("#fcorpo").innerHTML = `<h2 id="ftit">${esc(a.titular)}</h2><p>${esc(a.entidade)}</p><div class="et">${etiquetas(a)}</div>`
+    + (a.resumo ? `<h3>En poucas palabras</h3><p>${esc(a.resumo)}</p><p class="ia">Escrito por IA. O que vale é o texto oficial.</p>` : "")
+    + `<dl>${dl.filter(x => x[1]).map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>
+    <div class="bt">${pdf ? `<a class="pr" href="${pdf}" target="_blank" rel="noopener">Abrir o PDF oficial</a>` : ""}${web && web !== pdf ? `<a class="${pdf ? "" : "pr"}" href="${web}" target="_blank" rel="noopener">Ver no boletín</a>` : ""}</div>
+    <div class="preg"><h3>Pregúntalle a Gemini</h3><p id="pmsg">Copia a pregunta co enlace do anuncio e abre Gemini: só tes que pegala.</p><div class="bt">${["Podo presentarme?", "Que temario entra?", "Como me inscribo?"].map(t => `<button data-p="${t}">${t}</button>`).join("")}</div></div>
+    <h3>Título oficial</h3><p class="ofi">${esc(a.titulo)}</p>`;
+  $("#fgarda").setAttribute("aria-pressed", gard.has(id));
+  if (!$("#ficha").open) $("#ficha").showModal();
+  $("#ficha").scrollTop = 0;
+}
+function gardar(id) { gard.has(id) ? gard.delete(id) : gard.add(id); mem?.setItem("boletins_gardados", JSON.stringify([...gard])); pintar(); }
+async function preguntar(t) {
+  const a = aberto, txt = `${t}\n\nÉ sobre este anuncio do ${a.boletin} do ${curta(a.data)} de ${a.data.slice(0, 4)}. Le o texto oficial e respóndeme en galego, claro e breve. Se non aparece, dimo.\n${a.titulo}\n${a.entidade}\n${a.url_pdf || a.url}`;
+  try { await navigator.clipboard.writeText(txt); } catch { $("#pmsg").innerHTML = `O navegador non deixou copiar. Copia ti este texto e pégao en <a class="lig" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a>:<br><br>${esc(txt).replace(/\n/g, "<br>").replace(/&#10;/g, "<br>")}`; return; }
+  $("#pmsg").innerHTML = `Copiada. Se Gemini non se abriu, <a class="lig" href="https://gemini.google.com/app" target="_blank" rel="noopener">ábreo aquí</a> e pega a pregunta.`;
+  window.open("https://gemini.google.com/app", "_blank", "noopener");
+}
+
+function irA(ds) { E.dias = new Set(ds); if (ds.length) E.mes = [...ds].sort().at(-1).slice(0, 7); if (E.t === "gard") E.t = "emprego"; refai(); }
+const mes = n => { const [y, m] = E.mes.split("-").map(Number); E.mes = iso(new Date(y, m - 1 + n, 1, 12)).slice(0, 7); calendario(); };
+$("#mesant").onclick = () => mes(-1); $("#messeg").onclick = () => mes(1);
+$("#cal").onclick = e => {
+  const d = e.target.closest("button")?.dataset.d; if (!d) return;
+  if ($("#varios").checked && E.t !== "gard") { E.dias.has(d) && E.dias.size > 1 ? E.dias.delete(d) : E.dias.add(d); refai(); } else irA([d]);
+  $(`#cal [data-d="${d}"]`)?.focus();
 };
-["#q", "#periodo", "#tipo", "#soReserva"].forEach(s => $(s).addEventListener("input", render));
-render();
+$("#rapidos").onclick = e => { const r = e.target.closest("button")?.dataset.r; if (r && ult) irA(r === "1" ? [ult] : r === "7" ? semana() : datas); };
+$("#varios").onchange = e => { if (!e.target.checked && E.dias.size > 1) irA([[...E.dias].sort().at(-1)]); };
+$("#ant").onclick = () => irA([datas.filter(d => d < [...E.dias].sort()[0]).at(-1)]);
+$("#seg").onclick = () => irA([datas.find(d => d > [...E.dias].sort().at(-1))]);
+$("#tabs").onclick = e => { const b = e.target.closest("button"); if (b) { E.t = b.dataset.t; E.cat = ""; refai(); } };
+$("#cats").onclick = e => { const b = e.target.closest("button"); if (b) { E.cat = b.dataset.c; refai(); } };
+$("#bols").onchange = e => { e.target.checked ? E.bol.add(e.target.value) : E.bol.delete(e.target.value); refai(); $(`#bols [value="${e.target.value}"]`).focus(); };
+$("#libre").onclick = () => { E.libre = !E.libre; refai(); }; $("#reserva").onclick = () => { E.reserva = !E.reserva; refai(); };
+$("#q").oninput = refai; $("#que").onchange = refai; $("#orde").onchange = refai;
+$("#zona").onchange = () => { mem?.setItem("boletins_zona", $("#zona").value); refai(); };
+$("#limpar").onclick = () => { Object.assign(E, {cat: "", bol: new Set(BOL), libre: false, reserva: false}); ["#q", "#zona", "#que"].forEach(s => $(s).value = ""); mem?.setItem("boletins_zona", ""); refai(); };
+$("#mais").onclick = () => { E.lim += 60; pintar(); };
+$("#lista").onclick = e => { const g = e.target.closest("[data-g]"), i = e.target.closest("[data-id]"); if (g) { gardar(g.dataset.g); [...document.querySelectorAll("[data-g]")].find(b => b.dataset.g === g.dataset.g)?.focus({preventScroll: true}); } else if (i) ficha(i.dataset.id); };
+$("#breve").onclick = e => { const i = e.target.closest("[data-id]"); if (i) ficha(i.dataset.id); };
+$("#fpecha").onclick = () => $("#ficha").close();
+$("#fgarda").onclick = () => { gardar(aberto.id); $("#fgarda").setAttribute("aria-pressed", gard.has(aberto.id)); };
+$("#ficha").onclick = e => { if (e.target === $("#ficha")) $("#ficha").close(); const p = e.target.closest("[data-p]"); if (p) preguntar(p.dataset.p); };
+$("#abrirlado").onclick = () => { const o = $("#lado").classList.toggle("aberto"); $("#abrirlado").setAttribute("aria-expanded", o); };
+pintar();
+}
 </script>
 </body>
 </html>

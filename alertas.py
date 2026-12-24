@@ -57,7 +57,7 @@ def enviar_telegram(anuncios: list[dict], cfg) -> bool:
     bloques, actual = [], f"<b>📰 {len(anuncios)} anuncios novos nos boletíns</b>\n"
     for a in anuncios:
         disc = "♿ " if a["discapacidade"] else ""
-        item = (f"\n{disc}<b>[{html.escape(a['boletin'])}]</b> {html.escape(a['titulo'][:220])}\n"
+        item = (f"\n{disc}<b>[{html.escape(a['boletin'])}]</b> {html.escape((a.get('titular') or a['titulo'])[:220])}\n"
                 f"<i>{html.escape(_liña_texto(a))}</i>\n"
                 + (f"{html.escape(a['resumo'][:300])}\n" if a["resumo"] else "")
                 + f"<a href=\"{html.escape(a['url_pdf'] or a['url'])}\">Ver anuncio</a>\n")
@@ -88,7 +88,7 @@ def enviar_correo(anuncios: list[dict], cfg, resumo: str = "") -> bool:
         filas.append(
             f'<tr><td style="padding:10px;border-bottom:1px solid #eee">'
             f'<div style="font-size:12px;color:#666">{html.escape(a["boletin"])} · {html.escape(a["data"])} · {html.escape(a["organismo"][:80])}</div>'
-            f'<div style="font-weight:600;margin:4px 0">{disc}{html.escape(a["titulo"])}</div>'
+            f'<div style="font-weight:600;margin:4px 0">{disc}{html.escape(a.get("titular") or a["titulo"])}</div>'
             f'<div style="font-size:13px;color:#444">{html.escape(_liña_texto(a))}</div>'
             + (f'<div style="font-size:13px;margin-top:4px">{html.escape(a["resumo"])}</div>' if a["resumo"] else "")
             + f'<a href="{html.escape(a["url_pdf"] or a["url"])}" style="font-size:13px">Ver anuncio</a></td></tr>')
