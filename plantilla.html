@@ -125,6 +125,7 @@ h1::first-letter{text-transform:uppercase}
 ol.rq li{grid-template-columns:22px minmax(0,1fr);counter-increment:n}ol.rq li::before{content:counter(n);font-weight:800;color:var(--mut)}
 .rq i{font-style:normal;font-size:13px;font-weight:600;color:var(--urx);background:var(--urx-s);padding:2px 8px;border-radius:7px;white-space:nowrap}
 .rq summary{font-size:14px;color:var(--azul);cursor:pointer;width:max-content;padding:4px 0}.rq q{display:block;font-size:15px;color:var(--mut);overflow-wrap:anywhere;padding-bottom:4px}
+.nm{margin-top:6px;font-size:15px;line-height:1.45}.nm li{padding-left:12px;text-indent:-12px}.nm span{color:var(--mut)}
 .vp{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-top:8px;padding:0 14px 0 10px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px}
 .vp svg{transition:transform .15s}.vp[aria-expanded=true] svg{transform:rotate(180deg)}
 .postos{margin-top:10px;position:relative;z-index:1}
@@ -236,7 +237,7 @@ const hoxe = iso(new Date());
 
 const grupo = a => a.cambio ? "segue" : /^(Conv|Bolsa)/.test(a.tipo) ? "abertas" : /^Oferta/.test(a.tipo) ? "oep" : /^Concurso/.test(a.tipo) ? "traslados" : "segue";
 const X = D.anuncios.map(a => ({...a, g: grupo(a), np: parseInt(a.prazas) || 0,
-  txt: plano([a.titular, ...a.postos.map(p => p.p), a.titulo, a.entidade, a.organismo, a.resumo, a.categoria, ...a.req.map(r => r.v), ...a.pk].join(" "))}));
+  txt: plano([a.titular, ...a.postos.map(p => `${p.p} ${p.l || ""}`), a.titulo, a.entidade, a.organismo, a.resumo, a.categoria, ...a.req.map(r => r.v), ...a.pk].join(" "))}));
 const porId = new Map(X.map(a => [a.id, a]));
 const datas = [...new Set(X.map(a => a.data))].sort();
 const ult = datas.at(-1);
@@ -354,14 +355,19 @@ function postos(a) {
   const busca = q.length && a.postos.some(p => q.some(w => t(p).includes(w)));
   const si = p => postoOk(p) && (!busca || q.some(w => t(p).includes(w)));
   const igual = POSTO.slice(1).filter(k => a.postos.every(p => p[k] === a.postos[0][k]));  // xa se di arriba, non se repite
-  return `<ul class="postos">${[...a.postos].sort((x, y) => si(y) - si(x)).map(p => `<li class="${si(p) ? "" : "fora"}"><b>${p.n || ""}</b><div><strong>${esc(p.p)}</strong><div class="et">${etPosto(p, igual)}</div></div></li>`).join("")}</ul>`;
+  return `<ul class="postos">${[...a.postos].sort((x, y) => si(y) - si(x)).map(p => `<li class="${si(p) ? "" : "fora"}"><b>${p.n || ""}</b><div><strong>${esc(p.p)}</strong>${p.l ? `<p class="ent">${esc(p.l)}</p>` : ""}${p.t ? `<p class="ent">Título: ${esc(p.t)}</p>` : ""}<div class="et">${p.r ? "<span>Praza reservada</span>" : ""}${etPosto(p, igual)}</div></div></li>`).join("")}</ul>`;
 }
 // se hai un filtro ou unha busca, os postos xa saen despregados
 const aberta = a => E.exp.get(a.id) ?? !!(hai() || $("#q").value.trim());
+// os nomes dos postos, á vista sen tocar nada
+const curto = (p, a) => { const c = p.p.split(": ")[0] + ": "; return a.postos.every(x => x.p.startsWith(c)) ? p.p.slice(c.length).replace(/^./, l => l.toUpperCase()) : p.p; };
+const nomes = a => a.postos.length < 2 || aberta(a) || a.postos.length === 2 && a.postos.every(p => plano(a.titular).includes(plano(p.p))) ? "" :
+  `<ul class="nm">${a.postos.slice(0, 5).map(p => `<li>${esc(curto(p, a))}${p.n > 1 ? ` <b>(${p.n} prazas)</b>` : ""}${p.l ? ` <span>· ${esc(p.l)}</span>` : ""}</li>`).join("")}${a.postos.length > 5 ? `<li><span>e ${pl(a.postos.length - 5, "posto", "postos")} máis</span></li>` : ""}</ul>`;
 const ICO = `<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h5M10 16h5"/></svg>`;
 const fila = a => { const q = quedan(a); return `<li class="fila">
   <div class="n">${a.np ? `<b>${a.np}</b>${a.np === 1 ? "praza" : "prazas"}` : ICO}</div>
   <div><h3><button data-id="${esc(a.id)}"><span>${esc(a.titular)}</span></button></h3><p class="ent">${esc(a.entidade)} · ${esc(a.boletin)}</p>
+  ${a.destino ? `<p class="ent">Destino: ${esc(a.destino)}</p>` : ""}${nomes(a)}
   ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ""}<div class="et">${etiquetas(a)}</div>${piden(a)}
   ${a.postos.length > 1 ? `<button class="vp" data-x="${esc(a.id)}" aria-expanded="${aberta(a)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>${aberta(a) ? "Agochar" : "Ver"} os ${a.postos.length} postos</button>${aberta(a) ? postos(a) : ""}` : ""}</div>
   <div class="pz${q !== null && q >= 0 && q <= 5 ? " xa" : ""}">${prazo(a)}</div>
@@ -421,13 +427,14 @@ function ficha(id) {
   const q = quedan(a), pdf = url(a.url_pdf), web = url(a.url), dl = [
     ["Prazas", a.np || ""],
     ["Prazo", a.prazo ? esc(a.prazo) + `<small>${q !== null ? `${q < 0 ? "Rematou arredor do" : "Ata o"} ${curta(a.ata)}, data estimada. Confírmaa nas bases.` : a.conta_desde === "outra publicación" ? "Conta desde outra publicación (BOE ou DOG)." : "Mira nas bases desde cando conta."}</small>` : ""],
+    ["Destino", esc(a.destino)],
     ["Acceso", {libre: "Libre", interna: "Só promoción interna<small>Para quen xa traballa nesa administración</small>", mixta: "Libre e promoción interna"}[a.quenda]],
     ["Estudos", a.postos.length === 1 && esc(a.postos[0].gr && nome("gr", a.postos[0].gr))], ["Sistema", a.postos.length === 1 && esc(a.postos[0].s)], ["Contrato", a.postos.length === 1 && esc(a.postos[0].v)], ["Tipo", esc(a.tipo)], ["Publicado", `${longa(a.data)}<small>${esc(a.boletin)}</small>`]];
   $("#fbol").textContent = a.boletin;
   $("#fcorpo").innerHTML = `<h2 id="ftit">${esc(a.titular)}</h2><p>${esc(a.entidade)}</p><div class="et">${etiquetas(a)}</div>${a.postos.length > 1 ? `<h3>Os ${a.postos.length} postos</h3>${postos(a)}` : ""}`
     + (a.resumo ? `<h3>En poucas palabras</h3><p>${esc(a.resumo)}</p><p class="ia">Escrito por IA. O que vale é o texto oficial.</p>` : "")
     + detalle(a) + `<dl>${dl.filter(x => x[1]).map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>
-    <div class="bt">${pdf ? `<a class="pr" href="${pdf}" target="_blank" rel="noopener">Abrir o PDF oficial</a>` : ""}${web && web !== pdf ? `<a class="${pdf ? "" : "pr"}" href="${web}" target="_blank" rel="noopener">Ver no boletín</a>` : ""}</div>
+    <div class="bt">${pdf ? `<a class="pr" href="${pdf}" target="_blank" rel="noopener">Abrir o PDF oficial</a>` : ""}${web && web !== pdf ? `<a class="${pdf ? "" : "pr"}" href="${web}" target="_blank" rel="noopener">Ver no boletín</a>` : ""}${url(a.web) ? `<a href="${url(a.web)}" target="_blank" rel="noopener">${/\.pdf$/i.test(a.web) ? "Abrir as bases" : `Bases en ${esc(new URL(a.web).hostname.replace(/^www\./, ""))}`}</a>` : ""}</div>
     <div class="preg"><h3>Pregúntalle a Gemini</h3><p id="pmsg">Copia a pregunta co enlace do anuncio e abre Gemini: só tes que pegala.</p><div class="bt">${["Podo presentarme?", "Que temario entra?", "Como me inscribo?"].map(t => `<button data-p="${t}">${t}</button>`).join("")}</div></div>
     <h3>Título oficial</h3><p class="ofi">${esc(a.titulo)}</p>`;
   $("#fgarda").setAttribute("aria-pressed", gard.has(id));

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from presentacion import NUM, numero
+from presentacion import NUM, _frase, _posto, categoria, numero
 
 I = re.IGNORECASE
 REQ_TIPOS = ["titulacion", "galego", "carne", "experiencia", "antiguidade", "delitos", "idade", "reserva", "outro"]
@@ -20,7 +20,8 @@ def limpar_bases(t: str) -> str:
     t = re.sub(r"\s+", " ", t)
     for rx in (r"BOLET[ÍI]N OFICIAL DA PROVINCIA DA CORU[ÑN]A.{0,260}?N[úu]mero de anuncio \d{4}/\d+",
                r"BOP\|Ourense.{0,260}?P[áa]x\. \d+", r"(?:\b\d+ )?N[úu]m\. \d+ [–-] \w+, \d+ de \w+ de \d{4} BOP Lugo",
-               r"Anuncio publicado en: Num BOP \d+ año \d+ \([^)]*\)"):
+               r"Anuncio publicado en: Num BOP \d+ año \d+ \([^)]*\)",
+               r"Pode verificar a integridade deste documento.{0,330}?\d+ BOPPO", r"As copias en papel deste documento.{0,330}?@xunta\.gal \d+"):
         t = re.sub(rx, " ", t, flags=I)
     t = re.sub(r"(?<=[a-záéíóúñ])- (?=(?!e |ou |o |a |y )[a-záéíóúñ])", "", t)  # palabras partidas ao final da liña
     return re.sub(r"\s+", " ", t).strip()
@@ -60,7 +61,7 @@ def requisitos(t: str) -> list[dict]:
         v = re.sub(r"^(?:de|en) ", "", m[1]).strip(" ,-")
         if len(v) > 60:
             v = v.split(",")[0]
-        if len(v) > 2 and not re.match(r"(familia|equivalen|celga|esixid|exigid|ou |que |oficial|correspond|habilitante|acad|cando|requirid|debidamente|no |t[ií]tulo |haya |obti?d|de |ou equiv|universitarios que|estranx|extranj)", v, I):
+        if len(v) > 2 and not re.match(r"(familia|equivalen|celga|esixid|exigid|ou |que |oficial|correspond|habilitante|acad|cando|requirid|debidamente|no |t[ií]tulo |[ivx]+ d|haya |obti?d|de |ou equiv|universitarios que|estranx|extranj)", v, I):
             pon("titulacion", v, m, s)
             break
     m = re.search(r"(?:posesi[oó]n|posu[ií]r|titulaci[oó]n|nivel)(?:(?!equivalencias)[^.]){0,140}?(?:ensinanza|educaci[oó]n|enseñanza) secundaria obri?gat\w+|(?:posesi[oó]n|nivel)[^.]{0,140}?certificado de escolaridad", s, I)
@@ -139,6 +140,36 @@ def probas(t: str) -> list[dict]:
     return [{k: v for k, v in x.items() if k != "p"} for x in out]
 
 
+def postos(t: str) -> list[dict]:
+    """Os postos dun anuncio que os trae en lista («1. Unha praza de...») ou no cadro da RPT da Xunta."""
+    out = []
+    # cadro da RPT: DENOMINACIÓN en maiúsculas, código do posto, destino e motivo da cobertura
+    filas = list(re.finditer(r"([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ/ ,.-]{7,110}?) ?([A-Z]{2,3}\w?\d{12,}\w*) (.{4,90}?) (?=Substituci|Vacante|Exceso|Programa)", t))
+    vistos = set()
+    for i, m in enumerate(filas):
+        if m[2] in vistos:  # os anexos adoitan repetir o cadro
+            continue
+        vistos.add(m[2])
+        fila = t[m.end():filas[i + 1].start() if i + 1 < len(filas) else m.end() + 900].split("Total efectivos")[0]
+        nome = re.sub(r"\s*-\s*especialidade\s+", ": ", _frase(m[1]), flags=I)
+        p = {**_posto(1, nome, ""), "cat": categoria(nome), "l": m[3].strip()}
+        partes = re.split(r"\((?:R\.I\.|M[ÉE]RITO)\)(?:\s*\(\*\))?", fila)
+        tit = re.sub(r"\s+-\s+", "; ", partes[-1].strip(" -")) if len(partes) > 1 and i + 1 < len(filas) or "Total efectivos" in t[m.end():m.end() + 900] else ""
+        out.append({**p, "t": tit[:200]} if tit else p)
+    if out:
+        return out
+    corpo = t[:15000]
+    filas = list(re.finditer(rf"(?:[–•]|\b\d{{1,2}}[.)])\s+({NUM})\s+(?:prazas?|postos?|plazas?)\s+(?:de|como)\s+(.{{3,110}}?)(?=,|\(|\.|;)", corpo, I))
+    if len(filas) < 2:
+        return []
+    for i, m in enumerate(filas):
+        frase = corpo[m.start():filas[i + 1].start() if i + 1 < len(filas) else m.end() + 330]
+        frase = re.split(r"\.\s+O prazo|TERCEIRA|CUARTA", frase)[0]
+        p = {**_posto(numero(m[1]) or 0, _frase(m[2]), frase), "cat": categoria(m[2])}
+        out.append({**p, "r": True} if re.search(r"reservad\w+ (?:a|para) persoas", frase, I) else p)
+    return out
+
+
 def validar(d: dict, texto: str) -> dict:
     """Do que devolve a IA só vale o que traia unha cita que exista de verdade nas bases."""
     chan = lambda s: re.sub(r"\W+", "", str(s or "")).lower()
@@ -159,4 +190,4 @@ def validar(d: dict, texto: str) -> dict:
 
 def extraer(texto: str) -> dict:
     t = limpar_bases(texto)
-    return {"req": requisitos(t), "pro": probas(t), "ia": False}
+    return {"req": requisitos(t), "pro": probas(t), "postos": postos(t), "ia": False}

@@ -97,7 +97,7 @@ pregunta e abre Gemini, en vez de chamar á IA desde o navegador.
 |---|---|
 | `fontes.py` | Descarga de cada boletín (API do BOE, RSS do DOG e de Lugo, web da Coruña e Pontevedra, API de Ourense) |
 | `clasificar.py` | Clasificación por palabras clave: emprego, tipo, categoría, prazas, prazo, grupo |
-| `bases.py` | Requisitos e probas das bases completas, cada un coa frase oficial da que sae |
+| `bases.py` | Postos, requisitos e probas das bases completas, cada un coa frase oficial da que sae |
 | `presentacion.py` | Postos de cada anuncio (con profesión, acceso, estudos, sistema e contrato), entidade, zona e data límite estimada, sen IA |
 | `ia.py` | Análise con Gemini ou Claude (opcional) |
 | `db.py` | Base de datos SQLite |
@@ -113,4 +113,4 @@ pregunta e abre Gemini, en vez de chamar á IA desde o navegador.
   (verase como `ERRO` na saída; os demais seguen).
 - O DOG só se pode ler o mesmo día (o RSS só ten o número actual).
 - Os requisitos e as probas só se poden sacar se o boletín publica as bases enteiras. Moitos anuncios do BOE e do DOG
-  só remiten ás bases doutro boletín: aí sae «Non consta». Sácanse automaticamente e pode faltar algún.
+  só remiten ás bases doutro sitio: aí sae «Non consta», agás se están na web dunha consellería (`*.xunta.gal`), onde se buscan. Sácanse automaticamente e pode faltar algún.

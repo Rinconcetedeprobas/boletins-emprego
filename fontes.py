@@ -256,6 +256,37 @@ def texto_bases(a: dict) -> str:
     return ""
 
 
+def bases_na_xunta(a: dict) -> tuple[str, str] | None:
+    """Moitas convocatorias do DOG só din «as bases constan na web da consellería», sen ligazón directa.
+    Búscaas na portada desa web polo título. Só segue enderezos de xunta.gal. Devolve (texto, enderezo do PDF)."""
+    m = re.search(r"https?://((?:[\w-]+\.)+xunta\.gal)/?(?=[\s),;]|\.\s|\.?$)", a.get("extracto") or "")
+    if not m or not re.search(r"\bbases\b", a["extracto"], re.I):
+        return None
+    from io import BytesIO
+    from urllib.parse import urljoin, urlsplit
+    from pypdf import PdfReader
+    interna = lambda u: (urlsplit(u).hostname or "").endswith(".xunta.gal")
+    palabras = lambda s: set(re.findall(r"[^\W\d_]{4,}", s.lower()))
+    r = http_get(f"https://{m.group(1)}/")
+    titulo, mellor = palabras(a["titulo"]), None
+    for href, txt in re.findall(r'(?s)<a\s[^>]*?href="([^"]+)"[^>]*>(.*?)</a>', r.text):
+        p = palabras(limpar(txt))
+        comuns = len(p & titulo)
+        if comuns >= 7 and comuns >= 0.7 * len(p) and (not mellor or comuns > mellor[0]):
+            mellor = (comuns, urljoin(r.url, href))
+    if not mellor or not interna(mellor[1]):
+        return None
+    pdf = mellor[1]
+    if not pdf.lower().endswith(".pdf"):
+        ligs = [urljoin(pdf, h) for h in re.findall(r'href="([^"]+\.pdf)"', http_get(pdf).text, re.I)]
+        ligs = [h for h in ligs if interna(h)]
+        pdf = next((h for h in ligs if "bases" in h.lower()), None)
+        if not pdf:
+            return None
+    paxinas = PdfReader(BytesIO(http_get(pdf).content)).pages
+    return re.sub(r"\s+", " ", " ".join(p.extract_text() or "" for p in paxinas[:60])).strip(), pdf
+
+
 def texto_completo(anuncio: dict, max_chars: int = 9000) -> str:
     """Descarga o texto do anuncio (HTML, XML ou PDF). Devolve "" se falla."""
     fonte = anuncio.get("fonte_texto")

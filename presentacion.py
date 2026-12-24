@@ -58,7 +58,12 @@ def _nome(s: str) -> str:
 
 def categoria(posto: str) -> str:
     posto = re.sub(r"/\w{1,4}\b", "", posto)  # "Técnico/a de obras" -> "Técnico de obras"
-    for c, rx in (("Medio ambiente, agro e mar", r"medio ambiente|medioambient|^(?!operari|pe[oó]n).*residuos|ciclo del? agua|agua potable|auga potable"),
+    for c, rx in (("Educación e docencia", r"^(profesor|mestr|maestr)"),
+                  ("Informática e telecomunicacións", r"tecnolox[ií]as da informaci"),
+                  ("Servizos sociais", r"^t[eé]cnico socia|^t[eé]cnico socio"), ("Sanidade", r"laboratorio|recepcionista de mostras"),
+                  ("Oficios, mantemento e limpeza", r"cafeter[ií]a|montaxe|xardineir|el[eé]ctric|vixiante|preimpresi|control e vixilancia"),
+                  ("Administración xeral", r"relaci[oó]ns laborais|relaciones laborales"),
+                  ("Medio ambiente, agro e mar", r"medio ambiente|medioambient|^(?!operari|pe[oó]n).*residuos|ciclo del? agua|agua potable|auga potable"),
                   ("Servizos sociais", r"cuidador|coidador|[gx]erocultor|auxiliar de hogar|acci[oó]n social"),
                   ("Educación e docencia", r"(escuelas?|escolas?) infant"),
                   ("Oficios, mantemento e limpeza", r"capataz|oficios|(encargad|ayudante|axudante)\w* (general|xeral|de (obras|servi))|electricidad|automoci|servi[cz]\w+ m[uú]ltiples"),
@@ -91,6 +96,9 @@ def _estudos(t: str) -> str:
     m = re.search(r"\b(?:sub)?grupo\s+(?:de\s+clasificaci[oó]n\s+)?(?:profesional\s+)?[“\"«]?(A1|A2|B|C1|C2|E|AP)\b", t, I)
     if m:
         return m[1].upper().replace("AP", "E")
+    m = re.search(r", (A1|A2|C1|C2) \(", t)
+    if m:
+        return m[1]
     for g, rx in (("A1", r"subescala t[eé]cnica y clase superior|administraci[oó]n general, subescala t[eé]cnica\b"),
                   ("A2", r"subescala t[eé]cnica y clase media|subescala (?:de )?gesti[oó]n"),
                   ("C1", r"subescala administrativa(?!/)|subescala t[eé]cnica y clase auxiliar"),
@@ -168,6 +176,35 @@ def _entidade(a: dict) -> str:
     return org or a["ambito"]
 
 
+# títulos que din o posto sen usar a palabra "prazas de"
+_XERAIS = [(re.compile(rx, I), antes) for rx, antes in (
+    (r"reservad[oa]s? á escala de (.+?)(?= dependentes|,|\.|$)", ""),
+    (r"ingreso na categoría .{0,90}?Xunta de Galicia, ([^,.]{4,80})", ""),
+    (r"persoal (?:funcionario|laboral)[^,]{0,30}, ([^,]{4,60}), (?:escala|grupo|subgrupo)", ""),
+    (r"bolsas? de (?:emprego|traballo) (?:en prazas )?(?:de|para) (?!a cobertura|a contrat|persoal)(.+?)(?= mediante| por |,|\.|$)", "Bolsa de "),
+    (r"proceso selectivo de (?!acceso|promoci|persoal|estabiliz)(?:\d+ )?([^,.;]{4,60}?)(?=[,.;]|$)", ""),
+    (r"(?:ingreso|acceso)\b.{0,120}? (?:en|a) la ((?:Escala|Carrera) [^.;]{4,90})", ""))]
+
+
+def _xeral(titulo: str) -> str:
+    for rx, antes in _XERAIS:
+        m = rx.search(titulo)
+        if m:
+            return antes + (_frase(m[1]).lower() if antes else _frase(m[1]))
+    return ""
+
+
+def _web(a: dict, txt: str) -> str:
+    try:
+        fonte = json.loads(a.get("detalle") or "{}").get("fonte")
+    except ValueError:
+        fonte = ""
+    if fonte:
+        return fonte
+    m = re.search(r"https?://[^\s)»\"<>]+", txt) if a["boletin"] == "DOG" and len(txt) < 4000 else None
+    return m[0].rstrip(".,;") if m else ""
+
+
 def _titular(a: dict, postos: list) -> str:
     t = re.sub(r"\s*\(P[ÁA]X?G?\..*?\)\s*$", "", a["titulo"], flags=I)
     if postos:
@@ -185,6 +222,10 @@ def _titular(a: dict, postos: list) -> str:
         if re.match(r"(Cuerpo|Escala|Personal estatutario)", corpo):
             return corpo
     if a.get("tipo") in PRESENTARSE:
+        x = _xeral(t)
+        if x:
+            area = re.search(r"áreas? de coñecemento de ([^.]{4,160})\.", a.get("extracto") or "")
+            return f"{x} ({area[1]})" if area and "profesorado" in x else x
         m = re.search(rf"(?:prazas?|plazas?|postos?)\s+(?:vacantes?\s+)?(?:de|como)\s+(?:persoal laboral,?\s+(?:fixo,?\s+)?de\s+)?([^,.;(]{{4,80}}?)"
                       r"(?=\s+(?:por|polo|pola|mediante|como|dentro|da escala|de administraci[oó]n [xg]eral|persoal|en r[eé]xime|baixo|con destino|para|do concello|vacante)\b|[,.;(]|$)", t, I) \
             or re.search(r"selecci[oó]n d(?:e|un|unha|un/ha)\s+(?:\d+\s+)?([^,.;(]{4,80}?)(?=\s+(?:por|como|mediante|para)\b|[,.;(]|$)", t, I)
@@ -250,6 +291,8 @@ def _bases(a: dict, postos: list[dict]) -> None:
     except ValueError:
         d = {}
     a["req"], a["pro"] = d.get("req") or [], d.get("pro") or []
+    if any(p.get("t") for p in postos):  # cada posto xa leva o seu título
+        a["req"] = [r for r in a["req"] if r["t"] != "titulacion"]
     # unhas bases para varias prazas distintas mesturan condicións: vense na ficha, pero non se etiquetan
     a["multi"] = bool(a["req"] or a["pro"]) and (len(postos) > 1 or bool(re.search(r"varios procesos|diversas prazas|varias prazas", a["titulo"], I)))
     if a["multi"]:
@@ -279,6 +322,15 @@ def preparar(a: dict) -> dict:
     a = dict(a)
     txt = a.get("extracto") or ""
     postos = _postos_boe(txt) if a["boletin"] == "BOE" else []
+    en_lista = not postos
+    if en_lista:
+        try:
+            postos = (json.loads(a.get("detalle") or "{}")).get("postos") or []
+        except ValueError:
+            pass
+        for p in postos:  # o que se di no título vale para todos
+            p["q"], p["s"], p["v"] = p["q"] or _quenda(a["titulo"]), p["s"] or _sistema(a["titulo"]), p["v"] or _vinculo(a["titulo"])
+    en_lista = en_lista and bool(postos)
     if postos and not a.get("titular"):
         a["prazas"] = str(sum(p["n"] for p in postos))
     elif not a.get("titular"):
@@ -291,7 +343,7 @@ def preparar(a: dict) -> dict:
         elif a["boletin"] == "BOP Lugo" or re.fullmatch(r"(19|20)\d\d", a.get("prazas") or ""):
             a["prazas"] = ""  # era un ano ou unha cifra doutro anuncio da mesma páxina
     a["titular_ia"] = bool(a.get("titular"))
-    a["titular"] = a.get("titular") or _titular(a, postos)
+    a["titular"] = a.get("titular") or _titular(a, [] if en_lista and _xeral(a["titulo"]) else postos)
     a["entidade"] = _entidade(a)
     a["zona"] = _zona(a)
     if not postos:
@@ -305,8 +357,12 @@ def preparar(a: dict) -> dict:
             p["s"] = p["v"] = ""  # nas listas e ofertas estes datos adoitan ser doutros procesos
         postos = [p]
     _bases(a, postos)
+    # onde seguir lendo cando o anuncio só remite a outra web
+    a["web"] = _web(a, txt)
+    m = re.search(r"con destino (?:en |na |no |nas |nos )(?:a |o )?([^.;(]{5,170}?)(?=[.;(]|, (?:mediante|polo|pola|por)|$)", txt, I)
+    a["destino"] = _maiuscula(m[1]) if m and a["boletin"] == "DOG" and len(postos) == 1 else ""
     for p in postos:
-        p["cat"] = p["cat"] or a.get("categoria") or "Outros"
+        p["cat"] = p["cat"] or (a.get("categoria") if len(postos) == 1 else "") or "Outros"
     a["postos"] = postos
     a["quenda"] = postos[0]["q"] if len({p["q"] for p in postos}) == 1 else "mixta"
     a["cambio"] = bool(re.search(r"nulidade|modific|corrix|corrig|correcci[oó]n|ampl[ií]a|resolve|resuelve|desert|desist|renuncia|empraza|contencios|baremaci|proposta de (?:contrataci|nomea)",

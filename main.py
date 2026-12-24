@@ -82,7 +82,15 @@ def ler_bases(con) -> dict[str, str]:
         # (as versións anteriores cortaban a 1500 caracteres)
         n = len(a["extracto"] or "")
         if a["boletin"] != "BOP Lugo" and 0 < n < 4000 and n != 1500:
-            db.poñer_detalle(con, a["id"], bases.extraer(a["extracto"]))
+            detalle = bases.extraer(a["extracto"])
+            try:
+                fora = fontes.bases_na_xunta(a) if a["boletin"] == "DOG" and not detalle["postos"] else None
+            except Exception as e:
+                print(f"  [Bases] {a['id']}: {type(e).__name__}")
+                continue
+            if fora:
+                detalle = {**bases.extraer(fora[0]), "fonte": fora[1]}
+            db.poñer_detalle(con, a["id"], detalle)
         else:
             faltan.append(a)
 
@@ -133,7 +141,7 @@ def pasar_ia(con, cfg, textos: dict[str, str], textos_bases: dict[str, str]) -> 
                 v = bases.validar(d, texto)
                 regras = json.loads(a["detalle"])
                 # se a IA non trae nada comprobable, queda o das regras
-                db.poñer_detalle(con, a["id"], {"req": v["req"] or regras["req"], "pro": v["pro"] or regras["pro"], "ia": True})
+                db.poñer_detalle(con, a["id"], {**regras, "req": v["req"] or regras["req"], "pro": v["pro"] or regras["pro"], "ia": True})
     except ia.ErroIA as e:
         print(f"  [IA] Paro aquí: {e}")
     print(f"  [IA] {feitos} de {len(pendentes)} analizados")
