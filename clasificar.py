@@ -60,6 +60,11 @@ TIPO_REGRAS = [
     ("Resultados / aprobados", r"aprobad[oa]s|cualificaci[oó]ns?|calificaci[oó]n|resultado|puntuaci|superad"),
     ("Tribunal / datas de exame", r"tribunal|data (do|de realizaci)|fecha (del|de celebraci)|lugar.{0,40}(exercicio|ejercicio|exame|examen)"),
     ("Nomeamento / adxudicación", r"nomea|nombra|toma de posesi|adxudica|adjudica|funcionari\w* en pr[aá]cticas"),
+    # «proveer puesto de trabajo por concurso» é só para quen xa é funcionario; o emprego novo di «plaza»
+    ("Concurso de traslados / provisión", r"(?:proveer|provisi[oó]n de) (?:un |varios |diversos )?puestos? de trabajo[^.]{0,40} por el sistema de (?:concurso(?!-| ?oposic)|libre)"),
+    # postos fixos que se cobren por concurso: tamén son para presentarse
+    ("Convocatoria / bases", r"^(?!.*(?:libre designaci|comisi[oó]n de servi|traslado|estatutari|resolve|xefatura|supervisi|orde do|mobilidade)).*(?:bases|convoca).*"
+                             r"(?:proceso selectivo de \d|provisi[oó]n en propiedade|persoal la\w+ral|personal laboral|profesorado permanente)"),
     ("Concurso de traslados / provisión", r"traslado|provisi[oó]n|libre designaci|comisi[oó]n de servi|concurso (xeral|general|espec[ií]fico|de m[eé]ritos)"),
     ("Bolsa de emprego", r"bolsa|listas? de (contrataci|reserva|agarda|espera)"),
     ("Convocatoria / bases", r"convoca|bases|selecci[oó]n|oposici|proceso selectivo"),
@@ -71,15 +76,15 @@ CAT_REGRAS = [
     ("Forzas armadas", r"forzas armadas|fuerzas armadas|ej[eé]rcito|armada|militar|tropa y marinería|guardia real"),
     ("Policía e seguridade", r"polic[ií]a|guardia civil|garda civil|vixilante|vigilante|seguridade cidad|seguridad ciudad|agentes? de mobilidade|instituciones penitenciarias|penitenciari"),
     ("Bombeiros e emerxencias", r"bomb[eé]i?r|extinci[oó]n de incendios|emerxenc|emergenc|protecci[oó]n civil|salvamento|brigadas? forest|bombeiros forestais"),
-    ("Xustiza", r"xustiza|justicia|xulgado|juzgado|tramitaci[oó]n procesal|gesti[oó]n procesal|auxilio judicial|letrad[oa] de la administraci[oó]n de justicia|fiscal(es)?\b|notar|registrador|judicial|forense"),
-    ("Servizos sociais", r"traballador\S* social|trabajador\S* social|educador\S* social|servizos sociais|servicios sociales|axuda (no|a) fogar|ayuda a domicilio|auxiliar de axuda|xerontolog|gerontolog|integraci[oó]n|animador\S* sociocultural|igualdade|igualdad"),
+    ("Xustiza", r"xustiza|justicia|xulgado|juzgado|tramitaci[oó]n procesal|gesti[oó]n procesal|auxilio judicial|letrad[oa] de la administraci[oó]n de justicia|fiscal(es)?\b|\bnotar[ií]|registrador|judicial|forense"),
+    ("Servizos sociais", r"traballador\S* social|trabajador\S* social|educador\S* social|servizos sociais|servicios sociales|axuda (no|a) fogar|ayuda a domicilio|auxiliar de axuda|xerontolog|gerontolog|xeratr|geri[aá]tr|atenci[oó]n [aá] infancia|integraci[oó]n|animador\S* sociocultural|igualdade|igualdad"),
     ("Sanidade", r"sanitari|sanidade|sanidad|sergas|enfermer|m[eé]dic|facultativ|t[eé]cnic[oa] en coidados|cuidados auxiliares|celador|fisioterap|matr[oó]n|farmac|odont|hospital|xerencia de xesti[oó]n integrada|servicio de salud|servizo galego de sa[uú]de|veterinari|forense|psic[oó]log|logoped|terapeuta"),
     ("Educación e docencia", r"docente|profesor(ado)?|maestr|mestr|ensinanza|ensino|enseñanza|educaci[oó]n infantil|escola infantil|educador|conservatorio|escola oficial de idiomas|formaci[oó]n profesional|orientador"),
     ("Universidade e investigación", r"universid|catedr[aá]tic|profesor (titular|contratado|axudante|ayudante|asociado)|investigador|investigaci[oó]n|\bCSIC\b|PDI\b|personal docente e investigador|PAS\b"),
     ("Informática e telecomunicacións", r"inform[aá]tic|sistemas e tecnolox|tecnolog[ií]as de la informaci[oó]n|telecomunicaci|programador|analista|\bTIC\b|ciberseguridad|ciberseguridade|desenvolvemento de software"),
     ("Enxeñaría, arquitectura e técnicos", r"enxe[ñn]|ingenier|arquitect|aparellador|aparejador|delineante|topógraf|t[eé]cnic[oa] (de|en) (obras|urbanismo|medio)|urbanism|industrial|caminos|obras p[uú]blicas|minas|agr[oó]nom|montes"),
-    ("Economía, facenda e xurídico", r"interventor|intervenci[oó]n|tesour|tesorer|secretar[ií]a[- ]intervenci|secretari[oa] (municipal|xeral|general)|facenda|hacienda|inspector\w* de (facenda|hacienda|trabajo|traballo)|econom|contab|auditor|xur[ií]dic|jur[ií]dic|letrad|abogad|avogad|técnico de xesti[oó]n tributaria|estat[ií]stic"),
-    ("Oficios, mantemento e limpeza", r"pe[oó]n|oficial (de )?(1|2|primeira|primera|segunda|obra|servi|fontan|electri|mant)|operari|condutor|conductor|chofer|limpador|limpiador|limpeza|limpieza|electricist|fontaner|carpinter|xardiner|jardiner|mantemento|mantenimiento|conserxe|conserje|ordenanza|subalterno|cociñeir|cociner|albanel|alba[ñn]il|mec[aá]nic|soldador|pintor|auxiliar de servizos|auxiliar de servicios"),
+    ("Economía, facenda e xurídico", r"tributari|recadaci[oó]n|recaudaci[oó]n|interventor|intervenci[oó]n|tesour|tesorer|secretar[ií]a[- ]intervenci|secretari[oa] (municipal|xeral|general)|facenda|hacienda|inspector\w* de (facenda|hacienda|trabajo|traballo)|econom|contab|auditor|xur[ií]dic|jur[ií]dic|letrad|abogad|avogad|técnico de xesti[oó]n tributaria|estat[ií]stic"),
+    ("Oficios, mantemento e limpeza", r"pe[oó]n|oficial (de )?(1|2|primeira|primera|segunda|obra|servi|fontan|electri|mant)|operari|encargad\S* de obras|condutor|conductor|chofer|limpador|limpiador|limpeza|limpieza|electricist|fontaner|carpinter|xardiner|jardiner|mantemento|mantenimiento|conserxe|conserje|ordenanza|subalterno|cociñeir|cociner|albanel|alba[ñn]il|mec[aá]nic|soldador|pintor|auxiliar de servizos|auxiliar de servicios"),
     ("Medio ambiente, agro e mar", r"medio ambiente|medioambient|residuos|ciclo del agua|ciclo da auga|depuradora|forestal|montes|agrar|agr[ií]col|gandar|ganader|pesca|mari[ñn]|mar[ií]tim|naval|augas de galicia|axente\w* ambiental|agente\w* medioambiental|celador forestal"),
     ("Cultura, deporte e turismo", r"cultur|bibliotec|arquiv|archiv|museo|deport|monitor\w* deportiv|socorrista|piscina|turism|m[uú]sic|banda de m[uú]sica|patrimonio|xuventude|juventud|animaci[oó]n"),
     ("Administración xeral", r"administrativ|auxiliar administrativ|administraci[oó]n xeral|administraci[oó]n general|xesti[oó]n|gesti[oó]n|t[eé]cnic[oa] (superior|de administraci)|subalterno|rexistro|registro|cuerpo general|corpo xeral|escala xeral|escala general|axente de emprego|agente de empleo|desenvolvemento local|desarrollo local|recursos humanos"),
@@ -93,6 +98,10 @@ PRAZO = re.compile(
     r"(\d+|vinte|veinte|dez|diez|quince|trinta|treinta)\s*(?:\(\d+\)\s*)?d[ií]as\s*(h[aá]biles|naturais|naturales)?",
     I)
 NUMEROS = {"unha": 1, "una": 1, "un": 1, "dunha": 1, "dúas": 2, "dos": 2, "tres": 3, "catro": 4, "cuatro": 4, "cinco": 5}
+
+
+def tipo_de(titulo: str) -> str:
+    return next((t for t, rx in TIPO_REGRAS if rx.search(titulo)), "Outros")
 
 
 def _num(s: str) -> str:
@@ -111,7 +120,7 @@ def clasificar(a: dict, texto: str = "") -> dict:
                               (not EXCLUIR.search(a["titulo"]) or bool(FORTE.search(a["titulo"]))))
     a["emprego"] = emprego
 
-    a["tipo"] = next((t for t, rx in TIPO_REGRAS if rx.search(a["titulo"])), "Outros") if emprego else ""
+    a["tipo"] = tipo_de(a["titulo"]) if emprego else ""
     a["categoria"] = next((c for c, rx in CAT_REGRAS if rx.search(base)), None) \
         or next((c for c, rx in CAT_REGRAS if rx.search(texto[:3000])), "Outros")
     if not emprego:

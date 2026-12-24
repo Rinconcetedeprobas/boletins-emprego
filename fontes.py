@@ -8,9 +8,11 @@ Cada función devolve unha lista de anuncios (dicionarios) co mesmo formato:
 from __future__ import annotations
 
 import html
+import json
 import re
 import xml.etree.ElementTree as ET
 from datetime import date
+from pathlib import Path
 
 import requests
 
@@ -22,7 +24,7 @@ MESES_GL = ["xaneiro", "febreiro", "marzo", "abril", "maio", "xuño", "xullo",
 
 
 def http_get(url: str, **kw) -> requests.Response:
-    r = SESSION.get(url, timeout=40, **kw)
+    r = SESSION.get(url, timeout=(12, 40), **kw)
     r.raise_for_status()
     if "charset" not in r.headers.get("Content-Type", "").lower():
         r.encoding = r.apparent_encoding
@@ -208,11 +210,28 @@ def bop_ourense(d: date) -> list[dict]:
     return out
 
 
+# O BOP de Pontevedra non responde a GitHub: pontevedra.py lévao desde un PC neste ficheiro
+_TRAIDO = Path(__file__).with_name("pontevedra.json")
+
+
+def traido() -> dict:
+    """{"dias": {data: [anuncios con texto]}, "detalles": {id: bases lidas}}"""
+    try:
+        return json.loads(_TRAIDO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"dias": {}, "detalles": {}}
+
+
+def pontevedra(d: date) -> list[dict]:
+    dias = traido()["dias"]
+    return dias[d.isoformat()] if d.isoformat() in dias else bop_pontevedra(d)
+
+
 FONTES = {
     "BOE": boe,
     "DOG": dog,
     "BOP A Coruña": bop_coruna,
-    "BOP Pontevedra": bop_pontevedra,
+    "BOP Pontevedra": pontevedra,
     "BOP Lugo": bop_lugo,
     "BOP Ourense": bop_ourense,
 }
@@ -256,6 +275,35 @@ def texto_bases(a: dict) -> str:
     return ""
 
 
+def boe_local_galicia(desde: date, ata: date) -> list[dict]:
+    """Convocatorias municipais galegas do BOE entre dúas datas (para saber que prazos seguen abertos)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import timedelta
+    dias = [desde + timedelta(days=i) for i in range((ata - desde).days + 1)]
+    with ThreadPoolExecutor(4) as ex:
+        xs = [a for l in ex.map(boe, [d for d in dias if d.weekday() < 6]) for a in l
+              if a["organismo"].startswith("ADMINISTRACIÓN LOCAL") and re.search(r"\((?:A |La )?Coruña\)|\(Lugo\)|\(Ourense\)|\(Orense\)|\(Pontevedra\)", a["titulo"])]
+        for a, t in zip(xs, ex.map(texto_completo, xs)):
+            a["texto"] = t
+    return xs
+
+
+_dias: dict[tuple[str, str], list[dict] | None] = {}
+
+
+def boletin_do_dia(nome: str, dia: str) -> list[dict]:
+    """Os anuncios dun BOP nun día concreto. Se ese BOP non responde, non o volve intentar nesta execución."""
+    if (nome, "caido") in _dias:
+        raise ConnectionError(f"{nome} non responde")
+    if (nome, dia) not in _dias:
+        try:
+            _dias[nome, dia] = FONTES[nome](date.fromisoformat(dia))
+        except (requests.ConnectionError, requests.Timeout):
+            _dias[nome, "caido"] = None
+            raise
+    return _dias[nome, dia]
+
+
 def bases_na_xunta(a: dict) -> tuple[str, str] | None:
     """Moitas convocatorias do DOG só din «as bases constan na web da consellería», sen ligazón directa.
     Búscaas na portada desa web polo título. Só segue enderezos de xunta.gal. Devolve (texto, enderezo do PDF)."""
@@ -289,6 +337,8 @@ def bases_na_xunta(a: dict) -> tuple[str, str] | None:
 
 def texto_completo(anuncio: dict, max_chars: int = 9000) -> str:
     """Descarga o texto do anuncio (HTML, XML ou PDF). Devolve "" se falla."""
+    if anuncio.get("texto"):
+        return anuncio["texto"]
     fonte = anuncio.get("fonte_texto")
     if not fonte:
         return ""

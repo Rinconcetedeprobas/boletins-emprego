@@ -2,6 +2,9 @@
 config.ini
 .env
 
+# copia de traballo de pontevedra.ps1
+.pontevedra/
+
 # xerado en cada execución (publícase con GitHub Pages)
 web/
 

@@ -5,6 +5,8 @@ on:
     # De luns a sábado ás 07:30 UTC = 08:30 en Galicia no inverno (09:30 no verán).
     # GitHub pode atrasar uns minutos as execucións programadas.
     - cron: "30 7 * * 1-6"
+    # Segunda volta a media mañá, para o que non respondese ou saíse máis tarde.
+    - cron: "30 11 * * 1-6"
   workflow_dispatch:        # botón "Run workflow" para lanzalo á man
 
 permissions:
@@ -56,6 +58,7 @@ jobs:
             echo "Sen cambios na base de datos"
           else
             git commit -m "Boletíns do $(TZ=Europe/Madrid date +%F)"
+            git pull --rebase
             git push
           fi
 

@@ -4,13 +4,14 @@ Programa que cada día le o **BOE**, o **DOG** e os **BOP da Coruña, Lugo, Oure
 selecciona todo o relacionado con **oposicións, prazas, bolsas e emprego público**, clasifícao
 **por profesión e tipo de anuncio**, saca das bases **que requisitos piden e como son as probas**, e:
 
-- xera unha **páxina web interactiva** (`web/index.html`) con buscador e filtros;
+- une os anuncios dun mesmo proceso (BOP → DOG → BOE → listas → exame) para saber **ata cando se pode presentar un**;
+- xera unha **páxina web interactiva** (`web/`) co que segue aberto, perfil persoal, gardados e filtros;
 - envía **alertas por correo e/ou Telegram** só cos anuncios que che interesan;
 - garda un **histórico** en `boletins.db`.
 
 ## En GitHub (sen PC aceso)
 
-O ficheiro `.github/workflows/diario.yml` fai que GitHub o execute **de luns a sábado ás 08:30**
+O ficheiro `.github/workflows/diario.yml` fai que GitHub o execute **de luns a sábado ás 08:30 e ás 12:30**
 (hora de Galicia no inverno), garde o histórico en `boletins.db` e publique a páxina en
 **GitHub Pages**. Para lanzalo á man: pestana **Actions → Boletíns diarios → Run workflow**.
 
@@ -27,6 +28,18 @@ O ficheiro `.github/workflows/diario.yml` fai que GitHub o execute **de luns a s
 | `ANTHROPIC_API_KEY` | Só se se escolle Claude como provedor (de pago) |
 
 Os secrets non se ven nunca no repositorio nin nos rexistros.
+
+### BOP de Pontevedra
+
+A web da Deputación de Pontevedra non responde aos servidores de GitHub, pero si a un PC normal.
+`pontevedra.ps1` leo desde o teu PC, sobe só o ficheiro `pontevedra.json` e volve lanzar o programa en GitHub:
+
+```powershell
+.\pontevedra.ps1             # unha vez
+.\pontevedra.ps1 -Instalar   # de luns a sábado ás 10:00
+```
+
+Precisa `git` e `gh` coa sesión iniciada. Traballa nunha copia propia (`.pontevedra/`) e recupera os últimos 12 días.
 
 ## 1. Instalación local (unha vez)
 
@@ -102,13 +115,20 @@ pregunta e abre Gemini, en vez de chamar á IA desde o navegador.
 | `ia.py` | Análise con Gemini ou Claude (opcional) |
 | `db.py` | Base de datos SQLite |
 | `alertas.py` | Correo e Telegram |
+| `territorio.py` | Provincias, comarcas e concellos; compara entidades e postos entre boletíns |
+| `seguimento.py` | Une os anuncios dun mesmo proceso e calcula cando remata o prazo |
+| `pontevedra.py`, `pontevedra.ps1` | Levan o BOP de Pontevedra desde un PC a GitHub |
 | `plantilla.html` | Deseño da páxina web |
+| `estatico/` | Icona e manifesto, para instalar a páxina como aplicación |
 | `main.py` | Programa principal |
 
 ## Limitacións coñecidas
 
 - As datas límite son **estimadas** (só descontan festivos estatais): confírmaas sempre nas bases.
-- O BOP de Pontevedra non responde desde os servidores de GitHub; a páxina avisa os días que non se puido ler.
+- O BOP de Pontevedra non responde desde os servidores de GitHub; a páxina avisa os días que non se puido ler. Soluciónase con `pontevedra.ps1`.
+- Dous anuncios só se unen se o BOE cita o boletín das bases ou se entidade e posto coinciden sen dúbida; se non, quedan soltos.
+- «Aínda non abriu» quere dicir que as bases xa saíron e que aínda non vimos o anuncio que abre o prazo.
+- O perfil, os gardados e os estados quedan só no navegador de cada quen: non pasan dun aparello a outro.
 - Se un boletín cambia o deseño da súa web, o seu lector pode deixar de funcionar
   (verase como `ERRO` na saída; os demais seguen).
 - O DOG só se pode ler o mesmo día (o RSS só ten o número actual).

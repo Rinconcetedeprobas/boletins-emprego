@@ -11,6 +11,7 @@ import re
 from datetime import date, timedelta
 
 from clasificar import CAT_REGRAS
+from territorio import lugares
 
 I = re.IGNORECASE
 UNIDADES = {p: n for n, ps in {
@@ -165,7 +166,10 @@ def _entidade(a: dict) -> str:
         m = re.search(r"(?:LOCAIS|PROVINCIAL|XUSTIZA|AUTONÓMICA|ESTADO)\s+(.{4,70}?)\s*$", txt[:i]) if i > 0 else None
         if m and "DEPUTACI" in m[1].upper():
             return "Deputación Provincial de Ourense"
-        return _nome(m[1]) if m else "Provincia de Ourense"
+        if not m:  # o propio texto adoita dicir de que concello é
+            c = re.search(r"Concello (?:de|do|da|dos|das) [A-ZÁÉÍÓÚ]\w+(?: (?:de |do |da )?[A-ZÁÉÍÓÚ]\w+)*", txt)
+            return c[0] if c else "Provincia de Ourense"
+        return _nome(m[1])
     if a["boletin"].startswith("BOP") and org:
         org = _nome(org.split(" · ")[0])
         if a["boletin"] == "BOP Lugo" and org.startswith("Servizo"):
@@ -182,6 +186,7 @@ _XERAIS = [(re.compile(rx, I), antes) for rx, antes in (
     (r"ingreso na categoría .{0,90}?Xunta de Galicia, ([^,.]{4,80})", ""),
     (r"persoal (?:funcionario|laboral)[^,]{0,30}, ([^,]{4,60}), (?:escala|grupo|subgrupo)", ""),
     (r"bolsas? de (?:emprego|traballo) (?:en prazas )?(?:de|para) (?!a cobertura|a contrat|persoal)(.+?)(?= mediante| por |,|\.|$)", "Bolsa de "),
+    (r"concurso público para a contratación de ([^.,;]{5,60})", ""),
     (r"proceso selectivo de (?!acceso|promoci|persoal|estabiliz)(?:\d+ )?([^,.;]{4,60}?)(?=[,.;]|$)", ""),
     (r"(?:ingreso|acceso)\b.{0,120}? (?:en|a) la ((?:Escala|Carrera) [^.;]{4,90})", ""))]
 
@@ -230,10 +235,50 @@ def _titular(a: dict, postos: list) -> str:
                       r"(?=\s+(?:por|polo|pola|mediante|como|dentro|da escala|de administraci[oó]n [xg]eral|persoal|en r[eé]xime|baixo|con destino|para|do concello|vacante)\b|[,.;(]|$)", t, I) \
             or re.search(r"selecci[oó]n d(?:e|un|unha|un/ha)\s+(?:\d+\s+)?([^,.;(]{4,80}?)(?=\s+(?:por|como|mediante|para)\b|[,.;(]|$)", t, I)
         if m and not re.match(r"(persoal|personal|trabal|cuerpos|corpos|funcionari|acceso)", m[1], I):
-            return _frase(m[1])
+            return _concreta(_frase(m[1]), t)
     s = re.sub(r"^(?:RESOLUCI[ÓO]N|ORDE|ORDEN|ANUNCIO|ACORDO|ACUERDO|CORRECCI[ÓO]N DE ERROS)\b.{0,260}?(?:pol[ao] que|por l[ao] que)\s+(?:se\s+(?:lle\s+)?)?",
                "", t, count=1, flags=I)
     return _frase(s if len(s) > 15 else t)
+
+
+_TRAMITES = [(re.compile(rx, I), nome) for rx, nome in (
+    (r"nulidade", "Anúlase o proceso"), (r"proposta de contrataci", "Persoas propostas"), (r"empraza|contencios", "Aviso xudicial"), (r"desist|sen efecto|sin efecto", "Queda sen efecto"),
+    (r"correcci[oó]n|corrix|corrig|rectific", "Corrección de erros"), (r"aprazamento|aplazamiento", "Cambia a data do exame"),
+    (r"reduce\w* (?:\w+ )?prazos", "Redúcense os prazos"), (r"ampl[ií]a\w* o prazo|ampl[ií]a\w* el plazo", "Amplíase o prazo"),
+    (r"acreditaci[oó]n dos m[eé]ritos", "Como acreditar os méritos"), (r"mobilidade interna", "Mobilidade interna"),
+    (r"curso (?:b[aá]sico )?selectivo", "Curso para quen xa aprobou"), (r"baremaci|puntuaci", "Puntuación dos méritos"),
+    (r"admitid|excl[uú][ií]d", "Lista de admitidos"), (r"tribunal", "Tribunal"), (r"data d\w+ (?:exame|proba|exercicio)|fecha .{0,40}ejercicio|calendario d", "Data do exame"),
+    (r"aprobad|superad|persoas seleccionadas", "Persoas aprobadas"), (r"desert", "Queda deserta"), (r"modific", "Cambian as bases"),
+    (r"resolve|resuelve|adxudica|adjudica", "Resolución"), (r"nomea|nombra", "Nomeamento"))]
+_OFICIO = re.compile(rf"(?:(?:prazas?|plazas?|postos?|puestos?|categor[ií]as?|escala|corpo|cuerpo|bolsa|proceso selectivo|selecci[oó]n)\s+(?:de emprego\s+)?(?:de|do|da|del|de la|dun|dunha)\s+(?:{NUM}\s+(?:prazas? de )?)?)"
+                     r"(?!persoal|personal|traballo|trabajo|carreira|acceso|emprego|estabil|promoci|concurs|diversas|varias|m[eé]rit|libre|convocat)([^,.;:()]{4,70}?)"
+                     r"(?=\s+(?:por|polo|pola|mediante|dentro|da escala|en r[eé]xime|baixo|con destino|para|do concello|del ayuntamiento|vacante|convocad|correspond|incluíd|desta|da área|como|no |na |en )|[,.;:()]|$)", I)
+
+
+def _cambio(titulo: str) -> bool:
+    return bool(re.search(r"nulidade|rectific|modific|corrix|corrig|correcci[oó]n|ampl[ií]a|resolve|resuelve|desert|desist|renuncia|empraza|contencios|baremaci|proposta de (?:contrataci|nomea)|"
+                                 r"aprazamento|aplazamiento|reduce\w* (?:\w+ )?prazos|reducen os prazos|acreditaci[oó]n dos m[eé]ritos|mobilidade interna|sen efecto|sin efecto|"
+                                 r"curso b[aá]sico selectivo|curso selectivo|suspen|calendario d|data d\w+ (?:exame|proba|exercicio)|proposta de resoluci|persoas seleccionadas",
+                          titulo, I))
+
+
+def _tramite(titulo: str) -> tuple[str, str]:
+    """(que pasou, de que posto) para os anuncios que non son para presentarse."""
+    nome = next((n for rx, n in _TRAMITES if rx.search(titulo)), "")
+    if not nome:
+        return "", ""
+    m = re.search(r"profesor/a de [^,.;]{3,60}", titulo, I) or _OFICIO.search(titulo)
+    return nome, _frase(m[1] if m.re is _OFICIO else m[0]) if m else ""
+
+
+def _concreta(nome: str, t: str) -> str:
+    """«Técnico» ou «Oficial» sós non din nada: súmalles o que vén despois no título."""
+    if not re.fullmatch(r"(t[eé]cnic\w+|oficia\w+|auxiliar\w*|pe[oó]n\w*|operari\w+|especialista)(/\w+)?", nome, I):
+        return nome
+    m = re.search(re.escape(nome) + r"(?:/\w+)?\s+(como \w[^,.;(]{2,40}|da escala de [^,.;(]{4,50}?)(?=\s+(?:en|por|polo|mediante)\b|[,.;(]|$)", t, I)
+    if not m:
+        return nome
+    return f"{nome} {m[1]}" if m[1].startswith("como") else f"{nome} ({re.sub(r'^da escala de ', '', m[1])[0].lower() + re.sub(r'^da escala de ', '', m[1])[1:]})"
 
 
 def _zona(a: dict) -> str:
@@ -345,7 +390,22 @@ def preparar(a: dict) -> dict:
     a["titular_ia"] = bool(a.get("titular"))
     a["titular"] = a.get("titular") or _titular(a, [] if en_lista and _xeral(a["titulo"]) else postos)
     a["entidade"] = _entidade(a)
+    # o BOE anuncia as rectificacións das bases co mesmo título ca unha convocatoria
+    corrixe = a["boletin"] == "BOE" and not a.get("prazo") and re.search(r"rectificaci[oó]n de (?:dichas |las )?bases", a.get("extracto") or "", I)
+    a["cambio"] = _cambio(a["titulo"]) or bool(corrixe)
+    if not a["titular_ia"] and (a["cambio"] or a.get("tipo") not in PRESENTARSE + ("Oferta de emprego público (OEP)", "Concurso de traslados / provisión")):
+        que, oficio = _tramite(a["titulo"])
+        if not que:
+            a["titular"] = a["titular"][:1].upper() + a["titular"][1:]
+        else:
+            a["titular"], a["oficio"] = f"{que}: {oficio[:1].lower() + oficio[1:]}" if oficio else que, oficio
     a["zona"] = _zona(a)
+    if a.get("tipo") == "Concurso de traslados / provisión" and not a["cambio"] and not a["titular_ia"] and len(a["titular"]) > 60:
+        m = _OFICIO.search(a["titulo"])
+        a["titular"] = _frase(m[1]) if m and not re.match(r"(libre|m[eé]rit|servi)", m[1], I) else \
+            "Posto de libre designación" if re.search("libre designaci", a["titulo"], I) else "Posto en comisión de servizos" if re.search("comisi[oó]n de servi", a["titulo"], I) else a["titular"]
+    # o que non axuda a saber de que posto se trata
+    a["titular"] = re.sub(r"(?i),? (?:e (?:a )?(?:elaboraci[oó]n|formaci[oó]n|creaci[oó]n|constituci[oó]n) d\w+ bolsa|como persoal la\w+ral|(?:de|con car[aá]cter de) persona?l laboral|persoal laboral fixo).*$", "", a["titular"])
     if not postos:
         postos = _postos_ia(a)
     if not postos:
@@ -362,14 +422,24 @@ def preparar(a: dict) -> dict:
     m = re.search(r"con destino (?:en |na |no |nas |nos )(?:a |o )?([^.;(]{5,170}?)(?=[.;(]|, (?:mediante|polo|pola|por)|$)", txt, I)
     a["destino"] = _maiuscula(m[1]) if m and a["boletin"] == "DOG" and len(postos) == 1 else ""
     for p in postos:
-        p["cat"] = p["cat"] or (a.get("categoria") if len(postos) == 1 else "") or "Outros"
+        p["cat"] = categoria(p["p"]) or p["cat"] or (a.get("categoria") if len(postos) == 1 else "") or "Outros"
     a["postos"] = postos
     a["quenda"] = postos[0]["q"] if len({p["q"] for p in postos}) == 1 else "mixta"
-    a["cambio"] = bool(re.search(r"nulidade|modific|corrix|corrig|correcci[oó]n|ampl[ií]a|resolve|resuelve|desert|desist|renuncia|empraza|contencios|baremaci|proposta de (?:contrataci|nomea)",
-                                 a["titulo"], I))
     # Nos BOP o prazo adoita contar desde un anuncio posterior no BOE: só se estima se consta que conta desde este.
-    desde = a.get("conta_desde") or ("esta publicación" if a["boletin"] == "BOE" else "")
+    try:
+        pz = json.loads(a.get("detalle") or "{}").get("prazo") or {}
+    except ValueError:
+        pz = {}
+    if pz:
+        a["prazo"] = pz["n"]
+    en = pz.get("en") or ""
+    local = a["boletin"] == "BOE" and (a.get("organismo") or "").startswith("ADMINISTRACIÓN LOCAL")
+    desde = en if en in ("BOE", "DOG") and en != a["boletin"] and not local else "esta publicación" if en or a["boletin"] == "BOE" \
+        else (a.get("conta_desde") or "").replace("outra publicación", "BOE")
     abre = a.get("tipo") in PRESENTARSE + ("Concurso de traslados / provisión",) and not a["cambio"]
     a["ata"] = data_limite(a["data"], a["prazo"]) if abre and desde == "esta publicación" else ""
     a["conta_desde"] = desde
+    a["lug"] = lugares(a["entidade"], " ".join([a["destino"], a["titulo"], *(p.get("l", "") for p in postos)])) if a["zona"] == "galicia" else []
+    if not a["lug"] and a["ambito"] in ("A Coruña", "Lugo", "Ourense", "Pontevedra"):
+        a["lug"] = [[a["ambito"], ""]]
     return a

@@ -22,6 +22,7 @@ def abrir(ruta: Path) -> sqlite3.Connection:
             ia INTEGER, notificado INTEGER DEFAULT 0, creado TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE INDEX IF NOT EXISTS ix_data ON anuncios(data);
         CREATE TABLE IF NOT EXISTS resumos (data TEXT PRIMARY KEY, texto TEXT);
+        CREATE TABLE IF NOT EXISTS feito (clave TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS fallos (data TEXT, boletin TEXT, PRIMARY KEY (data, boletin));
     """)
     # bases de datos creadas con versións anteriores
@@ -123,12 +124,28 @@ def sen_texto(con, dias: int = 30) -> list[dict]:
         "OR (length(extracto)=1500 AND organismo LIKE 'ADMINISTRACIÓN LOCAL%')) AND data >= ?", (desde,))]
 
 
-def pendentes_bases(con, dias: int = 30) -> list[dict]:
+def pendentes_bases(con, dias: int = 45) -> list[dict]:
     """Convocatorias e bolsas das que aínda non se leron as bases."""
     desde = (date.today() - timedelta(days=dias)).isoformat()
     return [dict(f) for f in con.execute(
         "SELECT * FROM anuncios WHERE emprego=1 AND tipo IN ('Convocatoria / bases', 'Bolsa de emprego') "
-        "AND detalle IS NULL AND data >= ? ORDER BY data DESC", (desde,))]
+        "AND (detalle IS NULL OR detalle LIKE '%\"falta\": true%' OR detalle NOT LIKE '%\"prazo\"%') AND data >= ? ORDER BY data DESC", (desde,))]
+
+
+def feito(con, clave: str, marcar: bool = False) -> bool:
+    """Tarefas que só se fan unha vez."""
+    if marcar:
+        con.execute("INSERT OR IGNORE INTO feito VALUES (?)", (clave,))
+        con.commit()
+    return bool(con.execute("SELECT 1 FROM feito WHERE clave=?", (clave,)).fetchone())
+
+
+def reclasificar(con, tipo_de) -> None:
+    """As regras melloran: aplícaas tamén ao que xa estaba gardado sen IA."""
+    for f in con.execute("SELECT id, titulo, tipo FROM anuncios WHERE emprego=1 AND ia=0").fetchall():
+        if tipo_de(f["titulo"]) != f["tipo"]:
+            con.execute("UPDATE anuncios SET tipo=? WHERE id=?", (tipo_de(f["titulo"]), f["id"]))
+    con.commit()
 
 
 def poñer_detalle(con, id_: str, detalle: dict) -> None:

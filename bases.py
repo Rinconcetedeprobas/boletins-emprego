@@ -170,6 +170,26 @@ def postos(t: str) -> list[dict]:
     return out
 
 
+_INSC = re.compile(rf"(?:prazo|plazo)(?P<pre>[^;]{{0,230}}?)\b(?P<n>{NUM})\s*(?:\(\s*[\wú]+\s*\)\s*)?d[ií]as\s*(?:\(\d+\)\s*)?(?P<t>h[aá]biles|natura(?:i|le)s)?(?P<pos>.{{0,330}})", I)
+
+
+def prazo(t: str) -> dict:
+    """{"n": "20 días hábiles", "en": "BOE" | "DOG" | "BOP" | ""}: canto dura o prazo de solicitudes e en que boletín empeza."""
+    for m in _INSC.finditer(t):
+        antes = t[max(0, m.start() - 450):m.start()] + m["pre"]
+        if not re.search(r"solicitude?s|instancias|inscrici|presentaranse|tomar parte|participar", antes, I) \
+                or re.search(r"emenda|subsan|correx|corrix|reclamac|alegaci|recurso|reposici|aprobad|nomea|nombra|admitid|excluíd|excluid", re.split(r"\.\s", antes)[-1][-110:], I):
+            continue
+        pos = re.split(r"\.\s+(?=[A-ZÁÉÍÓÚ])", m["pos"])[0]
+        if re.search(r"aprobad|admitid|taboleiro|tablón|notificaci|finalizaci|emenda|subsan", pos[:140], I):
+            continue
+        b = re.search(r"(Bolet[ií]n Oficial (?:do|del) Estado|\bBOE\b)|(Diario Oficial de Galicia|\bDOGA?\b)|(Bolet[ií]n Oficial da Provincia|Bolet[ií]n Oficial de la Provincia|\bBOP\b)", pos, I)
+        n = numero(m["n"])
+        if n and 2 < n <= 90:
+            return {"n": f"{n} días {(m['t'] or 'hábiles').lower().replace('naturales', 'naturais')}", "en": ("BOE" if b[1] else "DOG" if b[2] else "BOP") if b else ""}
+    return {}
+
+
 def validar(d: dict, texto: str) -> dict:
     """Do que devolve a IA só vale o que traia unha cita que exista de verdade nas bases."""
     chan = lambda s: re.sub(r"\W+", "", str(s or "")).lower()
@@ -190,4 +210,4 @@ def validar(d: dict, texto: str) -> dict:
 
 def extraer(texto: str) -> dict:
     t = limpar_bases(texto)
-    return {"req": requisitos(t), "pro": probas(t), "postos": postos(t), "ia": False}
+    return {"req": requisitos(t), "pro": probas(t), "postos": postos(t), "prazo": prazo(t), "ia": False}
