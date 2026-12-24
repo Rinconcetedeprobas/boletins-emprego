@@ -170,10 +170,10 @@ def main() -> None:
         for a in db.sen_texto(con):
             t = fontes.texto_completo({"fonte_texto": ("xml", f"https://www.boe.es/diario_boe/xml.php?id={a['id']}")})
             if t:
-                db.poñer_texto(con, a["id"], t[:1500])
+                db.poñer_texto(con, a["id"], t[:4000])
         for a in candidatos:
             clasificar(a, textos.get(a["id"], ""))
-            a["extracto"] = textos.get(a["id"], "")[:1500]
+            a["extracto"] = textos.get(a["id"], "")[:4000]
 
         novos = db.gardar(con, candidatos)
 

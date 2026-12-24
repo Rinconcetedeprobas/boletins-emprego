@@ -6,8 +6,11 @@ Se a IA xa analizou o anuncio, o seu titular ten preferencia.
 """
 from __future__ import annotations
 
+import json
 import re
 from datetime import date, timedelta
+
+from clasificar import CAT_REGRAS
 
 I = re.IGNORECASE
 UNIDADES = {p: n for n, ps in {
@@ -53,18 +56,91 @@ def _nome(s: str) -> str:
     return _maiuscula(f"{m[2]} {m[1]}" if m else s)
 
 
-def _postos_boe(texto: str) -> list[tuple[int, str, bool]]:
-    """[(prazas, posto, reservada_discapacidade)] do formato fixo dos anuncios municipais do BOE."""
-    m = re.search(r"para proveer[^:.]{0,60}:\s*(.+?)(?:Se ha publicado|Dichas bases|El plazo de|Los sucesivos|$)", texto, re.S)
+def categoria(posto: str) -> str:
+    posto = re.sub(r"/\w{1,4}\b", "", posto)  # "Técnico/a de obras" -> "Técnico de obras"
+    for c, rx in (("Medio ambiente, agro e mar", r"medio ambiente|medioambient|^(?!operari|pe[oó]n).*residuos|ciclo del? agua|agua potable|auga potable"),
+                  ("Servizos sociais", r"cuidador|coidador|[gx]erocultor|auxiliar de hogar|acci[oó]n social"),
+                  ("Educación e docencia", r"(escuelas?|escolas?) infant"),
+                  ("Oficios, mantemento e limpeza", r"capataz|oficios|(encargad|ayudante|axudante)\w* (general|xeral|de (obras|servi))|electricidad|automoci|servi[cz]\w+ m[uú]ltiples"),
+                  ("Cultura, deporte e turismo", r"tur[ií]stic"), ("Economía, facenda e xurídico", r"catastro|econ[oó]mic"), ("Administración xeral", r"t[eé]cnic\w* de personal|auxiliar de informaci"),
+                  ("Enxeñaría, arquitectura e técnicos", r"riesgos laborales|riscos laborais|t[eé]cnic\w* de obras")):
+        if re.search(rx, posto, I):
+            return c
+    return next((c for c, rx in CAT_REGRAS if rx.search(posto)), "")
+
+
+def _sistema(t: str) -> str:
+    for nome, rx in (("Concurso-oposición", r"concur\s?so[- –]+oposi"), ("Libre designación", r"libre designaci"),
+                     ("Oposición", r"(?:sistema|proceso|turno)\s+(?:selectivo\s+)?(?:de|por)\s+oposici|oposici[oó]n libre|mediante (?:a |la )?oposici"),
+                     ("Concurso", r"concurso")):
+        if re.search(rx, t, I):
+            return nome
+    return ""
+
+
+def _vinculo(t: str) -> str:
+    if re.search(r"funcionari\S* interin|laboral temporal|persoal temporal|personal temporal|interinidade", t, I):
+        return "Temporal"
+    if re.search(r"persoal laboral|personal laboral", t, I):
+        return "Laboral fixo" if re.search(r"laboral(?:\s+\S+)?\s+fi[xj]", t, I) else "Laboral"
+    return "Funcionario" if re.search(r"escala de administraci|funcionari\S* de carreira|funcionari\S* de carrera|subescala", t, I) else ""
+
+
+def _estudos(t: str) -> str:
+    """Grupo de titulación. Se non se di, dedúcese da subescala, que por lei ten un grupo fixo."""
+    m = re.search(r"\b(?:sub)?grupo\s+(?:de\s+clasificaci[oó]n\s+)?(?:profesional\s+)?[“\"«]?(A1|A2|B|C1|C2|E|AP)\b", t, I)
+    if m:
+        return m[1].upper().replace("AP", "E")
+    for g, rx in (("A1", r"subescala t[eé]cnica y clase superior|administraci[oó]n general, subescala t[eé]cnica\b"),
+                  ("A2", r"subescala t[eé]cnica y clase media|subescala (?:de )?gesti[oó]n"),
+                  ("C1", r"subescala administrativa(?!/)|subescala t[eé]cnica y clase auxiliar"),
+                  ("C2", r"subescala auxiliar"), ("E", r"subescala subalterna")):
+        if re.search(rx, t, I):
+            return g
+    return ""
+
+
+def _quenda(t: str) -> str:
+    interna = re.search(r"promoci[oó]n interna", t, I)
+    libre = re.search(r"(?:turno|quenda|acceso|sistema xeral de acceso|oposici[oó]n) libre", t, I)
+    if not interna and not libre and re.search(r"(?:turno|quenda|sistema) de mo[vb]ili[dt]ad", t, I):
+        return "mobilidade"
+    return "mixta" if interna and libre else "interna" if interna else "libre" if libre else ""
+
+
+def _posto(n: int, p: str, t: str, cat: str = "") -> dict:
+    return {"n": n, "p": p, "cat": cat, "q": _quenda(t), "s": _sistema(t), "v": _vinculo(t), "gr": _estudos(t),
+            "d": bool(re.search(r"discapacid|diversidade funcional", t, I))}
+
+
+def _postos_boe(texto: str) -> list[dict]:
+    """Un elemento por posto, do formato fixo dos anuncios municipais do BOE."""
+    m = re.search(r"para proveer([^:.]{0,60}):\s*(.+?)(?:Se ha publicado|Dichas bases|El plazo de|Los sucesivos|$)", texto, re.S)
     if not m:
         return []
-    out = []
-    for frase in re.split(r"\.\s+(?=[A-ZÁÉÍÓÚ])", m[1]):
+    out: list[dict] = []
+    for frase in re.split(r"\.\s+(?=[A-ZÁÉÍÓÚ])", m[2]):
         x = re.match(rf"\s*({NUM})\s+(?:plazas?|puestos?)\s+(?:de\s+)?(.+?)"
                      r"(?=,\s+(?:pertenec|por el|en turno|de la|mediante|encuadrad)|\s+de la plantilla|\.|$)", frase, I | re.S)
-        if x and numero(x[1]):
-            out.append((numero(x[1]), _frase(x[2]), bool(re.search(r"discapacid|diversidad", frase, I))))
+        if not (x and numero(x[1])):
+            continue
+        novo = _posto(numero(x[1]), _frase(x[2]), f"{m[1]} {frase}")
+        novo["cat"] = categoria(novo["p"])
+        igual = next((o for o in out if {**o, "n": 0} == {**novo, "n": 0}), None)
+        if igual:
+            igual["n"] += novo["n"]
+        else:
+            out.append(novo)
     return out
+
+
+def _postos_ia(a: dict) -> list[dict]:
+    try:
+        xs = json.loads(a.get("postos") or "[]")
+    except ValueError:
+        return []
+    return [{"n": int(x["prazas"]) if x["prazas"].isdigit() else 0, "p": x["posto"], "cat": x["categoria"], "q": x["quenda"],
+             "s": x["sistema"], "v": x["vinculo"], "gr": x["grupo"], "d": x["discapacidade"]} for x in xs]
 
 
 def _entidade(a: dict) -> str:
@@ -96,7 +172,7 @@ def _entidade(a: dict) -> str:
 def _titular(a: dict, postos: list) -> str:
     t = re.sub(r"\s*\(P[ÁA]X?G?\..*?\)\s*$", "", a["titulo"], flags=I)
     if postos:
-        nomes = list(dict.fromkeys(p[1] for p in postos))
+        nomes = list(dict.fromkeys(p["p"] for p in postos))
         return nomes[0] + (f" e {nomes[1][:1].lower() + nomes[1][1:]}" if len(nomes) == 2 else
                            f" e {len(nomes) - 1} postos máis" if len(nomes) > 2 else "")
     if a["boletin"] == "BOE":
@@ -118,14 +194,6 @@ def _titular(a: dict, postos: list) -> str:
     s = re.sub(r"^(?:RESOLUCI[ÓO]N|ORDE|ORDEN|ANUNCIO|ACORDO|ACUERDO|CORRECCI[ÓO]N DE ERROS)\b.{0,260}?(?:pol[ao] que|por l[ao] que)\s+(?:se\s+(?:lle\s+)?)?",
                "", t, count=1, flags=I)
     return _frase(s if len(s) > 15 else t)
-
-
-def _quenda(a: dict) -> str:
-    # a páxina do BOP de Lugo trae varios anuncios xuntos: aí só vale o título
-    t = a["titulo"] if a["boletin"] == "BOP Lugo" else f"{a['titulo']} {a.get('extracto') or ''}"
-    interna = re.search(r"promoci[oó]n interna", t, I)
-    libre = re.search(r"(?:turno|quenda|acceso|sistema xeral de acceso|oposici[oó]n) libre", t, I)
-    return "mixta" if interna and libre else "interna" if interna else "libre" if libre else ""
 
 
 def _zona(a: dict) -> str:
@@ -176,8 +244,8 @@ def preparar(a: dict) -> dict:
     txt = a.get("extracto") or ""
     postos = _postos_boe(txt) if a["boletin"] == "BOE" else []
     if postos and not a.get("titular"):
-        a["prazas"] = str(sum(p[0] for p in postos))
-        reservadas = sum(p[0] for p in postos if p[2])
+        a["prazas"] = str(sum(p["n"] for p in postos))
+        reservadas = sum(p["n"] for p in postos if p["d"])
         if reservadas:
             a["prazas_disc"], a["discapacidade"] = str(reservadas), 1
     elif not a.get("titular"):
@@ -195,7 +263,20 @@ def preparar(a: dict) -> dict:
     a["titular"] = a.get("titular") or _titular(a, postos)
     a["entidade"] = _entidade(a)
     a["zona"] = _zona(a)
-    a["quenda"] = a.get("quenda") or _quenda(a)
+    if not postos:
+        postos = _postos_ia(a)
+    if not postos:
+        # a páxina do BOP de Lugo trae varios anuncios xuntos: aí só vale o título
+        corpo = a["titulo"] if a["boletin"] == "BOP Lugo" else f"{a['titulo']} {txt}"
+        p = _posto(int(a["prazas"]) if (a["prazas"] or "").isdigit() else 0, a["titular"], corpo)
+        p["q"], p["gr"] = a.get("quenda") or p["q"], a.get("grupo") or p["gr"]
+        if a.get("tipo") not in PRESENTARSE:
+            p["s"] = p["v"] = ""  # nas listas e ofertas estes datos adoitan ser doutros procesos
+        postos = [p]
+    for p in postos:
+        p["cat"] = p["cat"] or a.get("categoria") or "Outros"
+    a["postos"] = postos
+    a["quenda"] = postos[0]["q"] if len({p["q"] for p in postos}) == 1 else "mixta"
     a["cambio"] = bool(re.search(r"nulidade|modific|corrix|corrig|correcci[oó]n|ampl[ií]a|resolve|resuelve|desert|desist|renuncia|baremaci|proposta de (?:contrataci|nomea)",
                                  a["titulo"], I))
     # Nos BOP o prazo adoita contar desde un anuncio posterior no BOE: só se estima se consta que conta desde este.

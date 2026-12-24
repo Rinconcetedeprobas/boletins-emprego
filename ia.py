@@ -32,7 +32,11 @@ corresponda ao título e ao organismo indicados.
   hai reserva sen cifra.
 - prazo: por exemplo "20 días hábiles". conta_desde: "esta publicación" se o prazo conta desde este mesmo
   anuncio; "outra publicación" se conta desde un anuncio posterior no BOE, no DOG ou noutro sitio.
-- quenda: "libre", "interna" (só promoción interna) ou "mixta".
+- quenda: "libre", "interna" (só promoción interna), "mixta" ou "mobilidade".
+- sistema: "Oposición", "Concurso-oposición", "Concurso" ou "Libre designación".
+- vinculo: "Funcionario", "Laboral fixo", "Laboral" ou "Temporal" (interinidades e contratos temporais).
+- postos: un elemento por cada posto distinto que se convoque (se o anuncio ten 5 postos, 5 elementos), coas súas
+  prazas, a súa profesión e as súas condicións. grupo: A1, A2, B, C1, C2 ou E. Baleiro se non se convoca nada.
 - Usa "" cando un dato non apareza. Non inventes nada."""
 
 _TXT = {"type": "string"}
@@ -42,13 +46,20 @@ _CAMPOS = {
     "resumo": _TXT, "prazas": _TXT, "prazas_discapacidade": _TXT, "prazo": _TXT, "conta_desde": _TXT,
     "quenda": _TXT, "grupo": _TXT,
 }
+SISTEMAS = ["Oposición", "Concurso-oposición", "Concurso", "Libre designación", ""]
+VINCULOS = ["Funcionario", "Laboral fixo", "Laboral", "Temporal", ""]
+GRUPOS = ["A1", "A2", "B", "C1", "C2", "E", ""]
+QUENDAS = ["libre", "interna", "mixta", "mobilidade", ""]
+_POSTO = {"posto": _TXT, "prazas": _TXT, "categoria": {"type": "string", "enum": CATEGORIAS},
+          "quenda": _TXT, "sistema": _TXT, "vinculo": _TXT, "grupo": _TXT, "discapacidade": {"type": "boolean"}}
 
 
 def _obxecto(props: dict) -> dict:
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 
 
-ESQUEMA = _obxecto({"anuncios": {"type": "array", "items": _obxecto(_CAMPOS)}})
+ESQUEMA = _obxecto({"anuncios": {"type": "array", "items": _obxecto(
+    {**_CAMPOS, "postos": {"type": "array", "items": _obxecto(_POSTO)}})}})
 ESQUEMA_DIA = _obxecto({"texto": _TXT, "destacados": {"type": "array", "items": _obxecto({"id": _TXT, "motivo": _TXT})}})
 
 
@@ -143,6 +154,20 @@ def crear(cfg):
     return Claude(modelo or "claude-opus-5-5") if provedor == "claude" else Gemini(modelo or "gemini-3.5-flash-lite")
 
 
+def _postos(xs) -> str:
+    """Valida os postos que devolve a IA; o que non encaixa queda baleiro."""
+    out = []
+    for x in xs if isinstance(xs, list) else []:
+        if not isinstance(x, dict) or not str(x.get("posto") or "").strip():
+            continue
+        v = {k: str(x.get(k) or "").strip() for k in _POSTO if k != "discapacidade"}
+        for k, validos in (("quenda", QUENDAS), ("sistema", SISTEMAS), ("vinculo", VINCULOS), ("grupo", GRUPOS), ("categoria", CATEGORIAS)):
+            v[k] = v[k] if v[k] in validos else ""
+        v["posto"], v["prazas"] = v["posto"][:140], v["prazas"] if v["prazas"].isdigit() else ""
+        out.append({**v, "discapacidade": x.get("discapacidade") is True})
+    return json.dumps(out[:40], ensure_ascii=False)
+
+
 def analizar_lote(motor, anuncios: list[dict], textos: dict[str, str]) -> list[dict]:
     """Devolve as filas {campo: valor} validadas, listas para gardar."""
     bloques = [f"### id: {a['id']}\nBoletín: {a['boletin']} ({a['ambito']})\nSección: {a['seccion']}\n"
@@ -167,7 +192,8 @@ def analizar_lote(motor, anuncios: list[dict], textos: dict[str, str]) -> list[d
             "prazas": t["prazas"] if t["prazas"].isdigit() and t["prazas"] != "0" else "", "prazas_disc": disc,
             "prazo": t["prazo"][:60],
             "conta_desde": t["conta_desde"] if t["conta_desde"] in ("esta publicación", "outra publicación") else "",
-            "quenda": t["quenda"] if t["quenda"] in ("libre", "interna", "mixta") else "", "grupo": t["grupo"][:12]})
+            "quenda": t["quenda"] if t["quenda"] in QUENDAS else "", "grupo": t["grupo"] if t["grupo"] in GRUPOS else "",
+            "postos": _postos(x.get("postos"))})
     return out
 
 

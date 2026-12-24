@@ -48,12 +48,19 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .rapidos button{min-height:44px;border-radius:10px;border:1px solid #ffffff59;font-size:14px;font-weight:600}
 .rapidos button:hover{background:#ffffff22}.rapidos button[aria-pressed=true]{background:#fff;color:#1a3ccc;border-color:#fff}
 .varios{display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px;cursor:pointer}
-.lado h2{font-size:15px;margin:22px 0 6px}
+#filtros{margin-top:14px;border-bottom:1px solid #ffffff3d}
+.lado details{border-top:1px solid #ffffff3d}
+.lado summary{display:flex;align-items:center;gap:10px;min-height:50px;font-weight:700;cursor:pointer;list-style:none}
+.lado summary::-webkit-details-marker{display:none}
+.lado summary small{margin-left:auto;font-size:14px;font-weight:500;color:#d5dcff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lado summary small.on{background:var(--sol);color:#14161c;font-weight:700;padding:1px 9px;border-radius:8px}
+.lado summary svg{transition:transform .15s}.lado details[open] summary svg{transform:rotate(180deg)}
+.lado details>div{padding-bottom:12px}
 .lado input[type=checkbox]{width:19px;height:19px;accent-color:var(--sol);margin:0;flex:none}
 .op{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;font-size:15px;text-align:left;border-radius:8px;cursor:pointer}
-button.op{padding:0 10px;margin-inline:-10px;width:calc(100% + 20px)}
-button.op:hover{background:#ffffff1f}button.op[aria-pressed=true]{background:#fff;color:#1a3ccc;font-weight:700}
-.op span{margin-left:auto;color:#c3cdff;font-variant-numeric:tabular-nums;font-size:14px}.op[aria-pressed=true] span{color:inherit}
+.op:hover{background:#ffffff1f;box-shadow:0 0 0 6px #ffffff1f}
+.op.cero{opacity:.55}
+.op span{margin-left:auto;color:#c3cdff;font-variant-numeric:tabular-nums;font-size:14px}
 #abrirlado{display:none}
 
 /* contido */
@@ -103,9 +110,25 @@ h1::first-letter{text-transform:uppercase}
 .fila:hover h3{color:var(--azul)}
 .ent{font-size:15px;color:var(--mut)}
 .res{font-size:15px;margin-top:6px;max-width:68ch;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.et{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.et span{font-size:13px;font-weight:600;padding:2px 9px;border-radius:7px;background:var(--soft)}
-.et .d{background:var(--disc-s);color:var(--disc)}.et .c{background:var(--urx-s);color:var(--urx)}
+.et{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.et>*{position:relative;z-index:1;font-size:13px;line-height:1.3;font-weight:600;padding:4px 9px;border-radius:7px;border:1px solid var(--rule);text-align:left}
+.et span{z-index:0}
+.et button:hover{border-color:currentColor}
+.et .cat{background:light-dark(#e8edff,#1c2550);color:light-dark(#1a3ccc,#b9c6ff);border-color:transparent}
+.et .q-libre{background:light-dark(#dff5e6,#12351f);color:light-dark(#11602f,#8fe0ab);border-color:transparent}
+.et .q-interna,.et .q-mobilidade{background:light-dark(#f6edcf,#3a3013);color:light-dark(#6b5200,#f0d680);border-color:transparent}
+.et .d{background:var(--disc-s);color:var(--disc);border-color:transparent}.et .c{background:var(--urx-s);color:var(--urx);border-color:transparent}
+.et [aria-pressed=true]{box-shadow:0 0 0 2px currentColor}
+.vp{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-top:8px;padding:0 14px 0 10px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px}
+.vp svg{transition:transform .15s}.vp[aria-expanded=true] svg{transform:rotate(180deg)}
+.postos{margin-top:10px;position:relative;z-index:1}
+.postos li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 8px;padding:11px 0;border-top:1px solid var(--rule)}
+.postos li>b{font-size:19px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
+.postos strong{font-weight:650;line-height:1.3}.postos .et{margin-top:6px}
+.postos .fora{opacity:.5}
+#activos{display:flex;flex-wrap:wrap;gap:8px}#activos:not(:empty){margin-top:14px}
+#activos button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 8px 0 13px;border-radius:10px;background:var(--azul);color:light-dark(#fff,#0f1116);font-weight:600;font-size:14px}
+#activos svg{width:16px;height:16px}
 .pz{font-size:14px;color:var(--mut);line-height:1.35}.pz b{display:block;font-size:15px;color:var(--ink)}
 .pz.xa b{color:var(--urx)}
 .garda{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mut)}
@@ -150,7 +173,7 @@ dt{color:var(--mut);font-size:15px}dd{font-weight:600}dd small{display:block;fon
 }
 @media(max-width:560px){.tabs{gap:18px}.tabs button{font-size:15px;gap:5px}.fila{grid-template-columns:46px minmax(0,1fr) 40px;gap:10px}.n b{font-size:24px}.n{font-size:12px}.fila h3{font-size:17px}
   .ferr select{flex:1 1 45%}#fcorpo{padding-inline:18px}.fc{padding-left:18px}dl div{grid-template-columns:108px 1fr}}
-@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}.vp svg,.lado summary svg{transition:none}}
 </style>
 </head>
 <body>
@@ -164,8 +187,7 @@ dt{color:var(--mut);font-size:15px}dd{font-weight:600}dd small{display:block;fon
     <div class="cal" id="cal"></div>
     <div class="rapidos" id="rapidos"><button data-r="1">Último día</button><button data-r="7">7 días</button><button data-r="0">Todo</button></div>
     <label class="varios"><input type="checkbox" id="varios"> Escoller varios días</label>
-    <h2>Profesión</h2><div id="cats"></div>
-    <h2>Boletín</h2><div id="bols"></div>
+    <div id="filtros"></div>
   </div>
 </div></aside>
 <main>
@@ -181,10 +203,10 @@ dt{color:var(--mut);font-size:15px}dd{font-weight:600}dd small{display:block;fon
   <div class="ferr">
     <select id="zona" aria-label="Onde"><option value="">En calquera sitio</option><option value="galicia">En Galicia</option><option value="estatal">Estatais</option><option value="resto">Resto de España</option></select>
     <select id="que" aria-label="Que tipo de anuncio"><option value="">Todos os anuncios</option><option value="abertas">Para presentarse</option><option value="oep">Ofertas de emprego (OEP)</option><option value="traslados">Traslados e provisión</option><option value="segue">Listas, exames e cambios</option></select>
-    <button class="chip" id="libre" aria-pressed="false">Sen promoción interna</button>
     <button class="chip" id="reserva" aria-pressed="false">Con reserva por discapacidade</button>
   </div>
-  <div class="conta"><span id="conta" aria-live="polite"></span><button id="limpar" hidden>Quitar filtros</button><select id="orde" aria-label="Ordenar"><option value="zona">Galicia primeiro</option><option value="prazo">Remata antes</option><option value="prazas">Máis prazas</option></select></div>
+  <div id="activos"></div>
+  <div class="conta"><span id="conta" aria-live="polite"></span><button id="limpar" hidden>Quitar filtros</button><select id="orde" aria-label="Ordenar"><option value="zona">Para presentarse primeiro</option><option value="prazo">Remata antes</option><option value="prazas">Máis prazas</option></select></div>
   <div id="lista"></div>
   <button id="mais" hidden>Ver máis anuncios</button>
 </main>
@@ -209,13 +231,13 @@ const mem = (() => { try { localStorage.setItem("_p", "1"); return localStorage;
 const hoxe = iso(new Date());
 
 const grupo = a => a.cambio ? "segue" : /^(Conv|Bolsa)/.test(a.tipo) ? "abertas" : /^Oferta/.test(a.tipo) ? "oep" : /^Concurso/.test(a.tipo) ? "traslados" : "segue";
-const X = D.anuncios.map(a => ({...a, g: grupo(a), np: parseInt(a.prazas) || 0, cat: a.categoria || "Outros",
-  txt: plano([a.titular, a.titulo, a.entidade, a.organismo, a.resumo, a.categoria].join(" "))}));
+const X = D.anuncios.map(a => ({...a, g: grupo(a), np: parseInt(a.prazas) || 0,
+  txt: plano([a.titular, ...a.postos.map(p => p.p), a.titulo, a.entidade, a.organismo, a.resumo, a.categoria].join(" "))}));
 const porId = new Map(X.map(a => [a.id, a]));
 const datas = [...new Set(X.map(a => a.data))].sort();
 const ult = datas.at(-1);
 let gard = new Set(JSON.parse(mem?.getItem("boletins_gardados") || "[]"));
-const E = {t: "emprego", dias: new Set(ult ? [ult] : []), cat: "", bol: new Set(BOL), libre: false, reserva: false, mes: (ult || hoxe).slice(0, 7), lim: 60};
+const E = {t: "emprego", dias: new Set(ult ? [ult] : []), f: {cat: new Set(), q: new Set(), gr: new Set(), s: new Set(), v: new Set(), bol: new Set()}, exp: new Map(), reserva: false, mes: (ult || hoxe).slice(0, 7), lim: 60};
 $("#zona").value = mem?.getItem("boletins_zona") || "";
 
 const semana = () => { const d = dt(ult); d.setDate(d.getDate() - 6); const l = iso(d); return datas.filter(x => x >= l); };
@@ -224,14 +246,25 @@ const naTab = a => E.t === "emprego" ? a.emprego : E.t === "disc" ? a.discapacid
 const noDia = a => E.t === "gard" || E.dias.has(a.data);
 const quedan = a => a.ata ? Math.round((dt(a.ata) - dt(hoxe)) / 864e5) : null;
 
+// filtros da esquerda: os de posto (todos menos o boletín) teñen que cumprirse no MESMO posto
+const DIM = {
+  cat: ["Profesión", {}], q: ["Acceso", {libre: "Acceso libre", interna: "Promoción interna", mobilidade: "Mobilidade", "": "Non consta"}],
+  gr: ["Estudos", {A1: "A1 · Universidade", A2: "A2 · Universidade", B: "B · FP superior", C1: "C1 · Bacharelato", C2: "C2 · ESO", E: "E · Sen título", "": "Non consta"}],
+  s: ["Sistema", {"": "Non consta"}], v: ["Contrato", {"": "Non consta"}], bol: ["Boletín", {}]};
+const POSTO = ["cat", "q", "gr", "s", "v"];
+const valores = (p, k) => k === "q" && p.q === "mixta" ? ["libre", "interna"] : [p[k]];
+const nome = (k, v) => DIM[k][1][v] ?? v;
+const postoOk = (p, sen) => POSTO.every(k => k === sen || !E.f[k].size || valores(p, k).some(v => E.f[k].has(v)));
+const hai = () => POSTO.some(k => E.f[k].size);
+
 // todos os filtros menos o indicado (para que cada contador diga o que habería ao tocalo)
 function pasa(a, sen) {
   const q = plano($("#q").value.trim()), z = $("#zona").value, w = $("#que").value;
-  return naTab(a) && (sen === "dia" || noDia(a)) && (sen === "cat" || !E.cat || a.cat === E.cat) && (sen === "bol" || E.bol.has(a.boletin))
-    && (!z || a.zona === z) && (!w || a.g === w) && (!E.libre || a.quenda !== "interna") && (!E.reserva || a.prazas_disc)
+  return naTab(a) && (sen === "dia" || noDia(a)) && a.postos.some(p => postoOk(p, sen)) && (sen === "bol" || !E.f.bol.size || E.f.bol.has(a.boletin))
+    && (!z || a.zona === z) && (!w || a.g === w) && (!E.reserva || a.prazas_disc)
     && (!q || q.split(/\s+/).every(p => a.txt.includes(p)));
 }
-const filtrado = () => E.cat || E.bol.size < BOL.length || E.libre || E.reserva || $("#q").value || $("#zona").value || $("#que").value;
+const filtrado = () => hai() || E.f.bol.size || E.reserva || $("#q").value || $("#zona").value || $("#que").value;
 
 function calendario() {
   const [y, m] = E.mes.split("-").map(Number), n = {};
@@ -282,23 +315,40 @@ function prazo(a) {
   if (q === null) return a.prazo && a.g === "abertas" ? `<b>${esc(a.prazo)}</b> ${a.conta_desde === "outra publicación" ? "desde outra publicación" : "mira desde cando contan"}` : "";
   return q < 0 ? `<b>Prazo rematado</b> arredor do ${curta(a.ata)}` : `<b>${q === 0 ? "Remata hoxe" : `${q === 1 ? "Queda" : "Quedan"} ${pl(q, "día", "días")}`}</b> ata o ${curta(a.ata)} aprox.`;
 }
-const etiquetas = a => [
-  a.cambio ? `<span class="c">Cambio ou resolución</span>` : a.g !== "abertas" && a.tipo ? `<span>${esc(a.tipo)}</span>` : "",
-  a.discapacidade ? `<span class="d">${a.prazas_disc ? (/^\d+$/.test(a.prazas_disc) ? `${pl(+a.prazas_disc, "praza reservada", "prazas reservadas")} por discapacidade` : "Reserva por discapacidade") : "Discapacidade"}</span>` : "",
-  a.quenda === "interna" ? "<span>Só promoción interna</span>" : a.quenda === "libre" && a.g === "abertas" ? "<span>Acceso libre</span>" : "",
-  a.grupo ? `<span>Grupo ${esc(a.grupo)}</span>` : ""].join("");
+// etiquetas: tocalas filtra pola mesma característica
+const et = (k, v, cl = k) => v ? `<button class="${cl}" data-f="${k}" data-v="${esc(v)}" aria-pressed="${E.f[k].has(v)}" title="Filtrar por ${esc(DIM[k][0].toLowerCase())}">${esc(nome(k, v))}</button>` : "";
+const etPosto = (p, sen = []) => POSTO.filter(k => !sen.includes(k)).map(k => k === "q" ? valores(p, k).map(v => et(k, v, `q-${v}`)).join("") : et(k, p[k])).join("");
+const etiquetas = a => {
+  const ps = a.postos, cats = [...new Set(ps.map(p => p.cat))], comun = {cat: ""};
+  POSTO.slice(1).forEach(k => comun[k] = ps.every(p => p[k] === ps[0][k]) ? ps[0][k] : "");
+  return cats.slice(0, 3).map(c => et("cat", c)).join("") + (cats.length > 3 ? `<span>${pl(cats.length - 3, "profesión", "profesións")} máis</span>` : "") + etPosto(comun, ["cat"]) + avisos(a);
+};
+const avisos = a => [  a.cambio ? `<span class="c">Cambio ou resolución</span>` : a.g !== "abertas" && a.tipo ? `<span>${esc(a.tipo)}</span>` : "",
+  a.discapacidade ? `<span class="d">${a.prazas_disc ? (/^\d+$/.test(a.prazas_disc) ? `${pl(+a.prazas_disc, "praza reservada", "prazas reservadas")} por discapacidade` : "Reserva por discapacidade") : "Discapacidade"}</span>` : ""].join("");
+function postos(a) {
+  const q = plano($("#q").value.trim()).split(/\s+/).filter(Boolean), t = p => plano(p.p);
+  const busca = q.length && a.postos.some(p => q.some(w => t(p).includes(w)));
+  const si = p => postoOk(p) && (!busca || q.some(w => t(p).includes(w)));
+  const igual = POSTO.slice(1).filter(k => a.postos.every(p => p[k] === a.postos[0][k]));  // xa se di arriba, non se repite
+  return `<ul class="postos">${[...a.postos].sort((x, y) => si(y) - si(x)).map(p => `<li class="${si(p) ? "" : "fora"}"><b>${p.n || ""}</b><div><strong>${esc(p.p)}</strong><div class="et">${etPosto(p, igual)}${p.d ? `<span class="d">Reserva por discapacidade</span>` : ""}</div></div></li>`).join("")}</ul>`;
+}
+// se hai un filtro ou unha busca, os postos xa saen despregados
+const aberta = a => E.exp.get(a.id) ?? !!(hai() || $("#q").value.trim());
 const ICO = `<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h5M10 16h5"/></svg>`;
 const fila = a => { const q = quedan(a); return `<li class="fila">
   <div class="n">${a.np ? `<b>${a.np}</b>${a.np === 1 ? "praza" : "prazas"}` : ICO}</div>
   <div><h3><button data-id="${esc(a.id)}"><span>${esc(a.titular)}</span></button></h3><p class="ent">${esc(a.entidade)} · ${esc(a.boletin)}</p>
-  ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ""}<div class="et">${etiquetas(a)}</div></div>
+  ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ""}<div class="et">${etiquetas(a)}</div>
+  ${a.postos.length > 1 ? `<button class="vp" data-x="${esc(a.id)}" aria-expanded="${aberta(a)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>${aberta(a) ? "Agochar" : "Ver"} os ${a.postos.length} postos</button>${aberta(a) ? postos(a) : ""}` : ""}</div>
   <div class="pz${q !== null && q >= 0 && q <= 5 ? " xa" : ""}">${prazo(a)}</div>
   <button class="garda" data-g="${esc(a.id)}" aria-pressed="${gard.has(a.id)}" aria-label="Gardar ${esc(a.titular)}"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button></li>`; };
 
-const ZO = {galicia: 0, estatal: 1, resto: 2}, GO = {abertas: 0, oep: 1, traslados: 2, segue: 3};
+const ZO = {galicia: 0, estatal: 1, resto: 2};
+const SEC = ["Para presentarse en Galicia", "Para presentarse fóra de Galicia", "Ofertas de emprego público", "Traslados e provisión de postos", "Listas, exames e cambios"];
+const sec = a => a.g === "abertas" ? (a.zona === "galicia" ? 0 : 1) : {oep: 2, traslados: 3, segue: 4}[a.g];
 function ordenar(xs) {
   const o = $("#orde").value, p = a => { const q = quedan(a); return q === null || q < 0 ? 1e6 : q; };
-  const nat = (a, b) => b.data.localeCompare(a.data) || ZO[a.zona] - ZO[b.zona] || GO[a.g] - GO[b.g] || b.np - a.np;
+  const nat = (a, b) => b.data.localeCompare(a.data) || sec(a) - sec(b) || ZO[a.zona] - ZO[b.zona] || b.np - a.np;
   return xs.sort(o === "prazo" ? (a, b) => p(a) - p(b) || nat(a, b) : o === "prazas" ? (a, b) => b.np - a.np || nat(a, b) : nat);
 }
 
@@ -309,28 +359,37 @@ function pintar() {
     b.querySelector("small").textContent = t === "gard" ? X.filter(a => gard.has(a.id)).length : X.filter(a => E.dias.has(a.data) && (t === "disc" ? a.discapacidade : a.emprego)).length;
   });
   calendario(); cabeceira(vis); breve(vis);
-  const cc = {}, cb = {};
-  X.forEach(a => { if (pasa(a, "cat")) cc[a.cat] = (cc[a.cat] || 0) + 1; if (pasa(a, "bol")) cb[a.boletin] = (cb[a.boletin] || 0) + 1; });
-  if (E.cat && !cc[E.cat]) cc[E.cat] = 0;
-  $("#cats").innerHTML = [["", "Todas", Object.values(cc).reduce((s, n) => s + n, 0)], ...Object.entries(cc).sort((a, b) => (a[0] === "Outros") - (b[0] === "Outros") || b[1] - a[1]).map(([c, n]) => [c, c, n])]
-    .map(([v, t, n]) => `<button class="op" data-c="${esc(v)}" aria-pressed="${E.cat === v}">${esc(t)}<span>${n}</span></button>`).join("");
-  $("#bols").innerHTML = BOL.map(b => `<label class="op"><input type="checkbox" value="${b}" ${E.bol.has(b) ? "checked" : ""}>${b}<span>${cb[b] || 0}</span></label>`).join("");
-  $("#libre").setAttribute("aria-pressed", E.libre); $("#reserva").setAttribute("aria-pressed", E.reserva);
+  filtros();
+  $("#reserva").setAttribute("aria-pressed", E.reserva);
   $("#conta").textContent = pl(vis.length, "anuncio", "anuncios"); $("#limpar").hidden = !filtrado();
-  const l = vis.slice(0, E.lim), porDia = $("#orde").value === "zona" && new Set(vis.map(a => a.data)).size > 1;
+  const l = vis.slice(0, E.lim), nat = $("#orde").value === "zona", porDia = nat && new Set(vis.map(a => a.data)).size > 1;
+  const clave = a => !nat ? "*" : porDia ? a.data : SEC[sec(a)];
   if (!vis.length) {
     $("#lista").innerHTML = `<div class="nada"><b>${E.t === "gard" && !gard.size ? "Aínda non gardaches nada" : "Nada con estes filtros"}</b>${E.t === "gard" && !gard.size ? "Toca o marcador dun anuncio e aparecerá aquí." : "Proba con máis días no calendario ou quita algún filtro."}</div>`;
   } else {
     let h = "", dia = "";
     for (const a of l) {
-      const k = porDia ? a.data : "*";
-      if (k !== dia) { h += (dia ? "</ul>" : "") + (porDia ? `<h2 class="sep">${longa(k)}<small>${vis.filter(x => x.data === k).length}</small></h2>` : "") + "<ul>"; dia = k; }
+      const k = clave(a);
+      if (k !== dia) { h += (dia ? "</ul>" : "") + (nat ? `<h2 class="sep">${porDia ? longa(k) : k}<small>${vis.filter(x => clave(x) === k).length}</small></h2>` : "") + "<ul>"; dia = k; }
       h += fila(a);
     }
     $("#lista").innerHTML = h + "</ul>";
   }
   $("#mais").hidden = vis.length <= E.lim;
 }
+function filtros() {
+  for (const k in DIM) {
+    const n = {}, sel = E.f[k];
+    X.forEach(a => { if (pasa(a, k)) new Set(k === "bol" ? [a.boletin] : a.postos.filter(p => postoOk(p, k)).flatMap(p => valores(p, k))).forEach(v => n[v] = (n[v] || 0) + 1); });
+    sel.forEach(v => n[v] ??= 0);
+    const fixa = k === "bol" ? BOL : k === "gr" || k === "q" ? Object.keys(DIM[k][1]).filter(v => v in n).sort((a, b) => !a - !b) : null;
+    const vs = fixa || Object.keys(n).sort((a, b) => !a - !b || (a === "Outros") - (b === "Outros") || n[b] - n[a]);
+    $(`#f-${k} div`).innerHTML = vs.map(v => `<label class="op ${n[v] ? "" : "cero"}"><input type="checkbox" value="${esc(v)}" ${sel.has(v) ? "checked" : ""}>${esc(nome(k, v))}<span>${n[v] || 0}</span></label>`).join("") || "Sen datos";
+    const r = $(`#f-${k} small`); r.className = sel.size ? "on" : ""; r.textContent = sel.size ? pl(sel.size, "marcada", "marcadas") : "Todas";
+  }
+  $("#activos").innerHTML = Object.keys(DIM).flatMap(k => [...E.f[k]].map(v => `<button data-f="${k}" data-v="${esc(v)}" aria-label="Quitar ${esc(nome(k, v))}">${v ? "" : `${DIM[k][0]}: `}${esc(nome(k, v))}<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`)).join("");
+}
+const marcar = (k, v) => { E.f[k].has(v) ? E.f[k].delete(v) : E.f[k].add(v); E.exp.clear(); refai(); };
 const refai = () => { E.lim = 60; pintar(); };
 
 let aberto = null;
@@ -341,9 +400,9 @@ function ficha(id) {
     ["Reserva", a.prazas_disc && !/^\d+$/.test(a.prazas_disc) ? "Hai reserva por discapacidade<small>O número está nas bases</small>" : ""],
     ["Prazo", a.prazo ? esc(a.prazo) + `<small>${q !== null ? `${q < 0 ? "Rematou arredor do" : "Ata o"} ${curta(a.ata)}, data estimada. Confírmaa nas bases.` : a.conta_desde === "outra publicación" ? "Conta desde outra publicación (BOE ou DOG)." : "Mira nas bases desde cando conta."}</small>` : ""],
     ["Acceso", {libre: "Libre", interna: "Só promoción interna<small>Para quen xa traballa nesa administración</small>", mixta: "Libre e promoción interna"}[a.quenda]],
-    ["Grupo", esc(a.grupo)], ["Profesión", esc(a.categoria)], ["Tipo", esc(a.tipo)], ["Publicado", `${longa(a.data)}<small>${esc(a.boletin)}</small>`]];
+    ["Estudos", a.postos.length === 1 && esc(a.postos[0].gr && nome("gr", a.postos[0].gr))], ["Sistema", a.postos.length === 1 && esc(a.postos[0].s)], ["Contrato", a.postos.length === 1 && esc(a.postos[0].v)], ["Tipo", esc(a.tipo)], ["Publicado", `${longa(a.data)}<small>${esc(a.boletin)}</small>`]];
   $("#fbol").textContent = a.boletin;
-  $("#fcorpo").innerHTML = `<h2 id="ftit">${esc(a.titular)}</h2><p>${esc(a.entidade)}</p><div class="et">${etiquetas(a)}</div>`
+  $("#fcorpo").innerHTML = `<h2 id="ftit">${esc(a.titular)}</h2><p>${esc(a.entidade)}</p><div class="et">${etiquetas(a)}</div>${a.postos.length > 1 ? `<h3>Os ${a.postos.length} postos</h3>${postos(a)}` : ""}`
     + (a.resumo ? `<h3>En poucas palabras</h3><p>${esc(a.resumo)}</p><p class="ia">Escrito por IA. O que vale é o texto oficial.</p>` : "")
     + `<dl>${dl.filter(x => x[1]).map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>
     <div class="bt">${pdf ? `<a class="pr" href="${pdf}" target="_blank" rel="noopener">Abrir o PDF oficial</a>` : ""}${web && web !== pdf ? `<a class="${pdf ? "" : "pr"}" href="${web}" target="_blank" rel="noopener">Ver no boletín</a>` : ""}</div>
@@ -373,20 +432,27 @@ $("#rapidos").onclick = e => { const r = e.target.closest("button")?.dataset.r; 
 $("#varios").onchange = e => { if (!e.target.checked && E.dias.size > 1) irA([[...E.dias].sort().at(-1)]); };
 $("#ant").onclick = () => irA([datas.filter(d => d < [...E.dias].sort()[0]).at(-1)]);
 $("#seg").onclick = () => irA([datas.find(d => d > [...E.dias].sort().at(-1))]);
-$("#tabs").onclick = e => { const b = e.target.closest("button"); if (b) { E.t = b.dataset.t; E.cat = ""; refai(); } };
-$("#cats").onclick = e => { const b = e.target.closest("button"); if (b) { E.cat = b.dataset.c; refai(); } };
-$("#bols").onchange = e => { e.target.checked ? E.bol.add(e.target.value) : E.bol.delete(e.target.value); refai(); $(`#bols [value="${e.target.value}"]`).focus(); };
-$("#libre").onclick = () => { E.libre = !E.libre; refai(); }; $("#reserva").onclick = () => { E.reserva = !E.reserva; refai(); };
+$("#tabs").onclick = e => { const b = e.target.closest("button"); if (b) { E.t = b.dataset.t; refai(); } };
+$("#filtros").onchange = e => { const k = e.target.closest("details").id.slice(2), v = e.target.value; marcar(k, v); [...document.querySelectorAll(`#f-${k} input`)].find(i => i.value === v)?.focus(); };
+$("#activos").onclick = e => { const b = e.target.closest("button"); if (b) marcar(b.dataset.f, b.dataset.v); };
+$("#reserva").onclick = () => { E.reserva = !E.reserva; refai(); };
 $("#q").oninput = refai; $("#que").onchange = refai; $("#orde").onchange = refai;
 $("#zona").onchange = () => { mem?.setItem("boletins_zona", $("#zona").value); refai(); };
-$("#limpar").onclick = () => { Object.assign(E, {cat: "", bol: new Set(BOL), libre: false, reserva: false}); ["#q", "#zona", "#que"].forEach(s => $(s).value = ""); mem?.setItem("boletins_zona", ""); refai(); };
+$("#limpar").onclick = () => { Object.values(E.f).forEach(s => s.clear()); E.reserva = false; E.exp.clear(); ["#q", "#zona", "#que"].forEach(s => $(s).value = ""); mem?.setItem("boletins_zona", ""); refai(); };
 $("#mais").onclick = () => { E.lim += 60; pintar(); };
-$("#lista").onclick = e => { const g = e.target.closest("[data-g]"), i = e.target.closest("[data-id]"); if (g) { gardar(g.dataset.g); [...document.querySelectorAll("[data-g]")].find(b => b.dataset.g === g.dataset.g)?.focus({preventScroll: true}); } else if (i) ficha(i.dataset.id); };
+$("#lista").onclick = e => {
+  const x = e.target.closest("[data-x]"), f = e.target.closest("[data-f]");
+  if (f) return marcar(f.dataset.f, f.dataset.v);
+  if (x) { const id = x.dataset.x; E.exp.set(id, !aberta(porId.get(id))); pintar(); [...document.querySelectorAll("[data-x]")].find(b => b.dataset.x === id)?.focus({preventScroll: true}); return; }
+  const g = e.target.closest("[data-g]"), i = e.target.closest("[data-id]"); if (g) { gardar(g.dataset.g); [...document.querySelectorAll("[data-g]")].find(b => b.dataset.g === g.dataset.g)?.focus({preventScroll: true}); } else if (i) ficha(i.dataset.id); };
 $("#breve").onclick = e => { const i = e.target.closest("[data-id]"); if (i) ficha(i.dataset.id); };
 $("#fpecha").onclick = () => $("#ficha").close();
 $("#fgarda").onclick = () => { gardar(aberto.id); $("#fgarda").setAttribute("aria-pressed", gard.has(aberto.id)); };
-$("#ficha").onclick = e => { if (e.target === $("#ficha")) $("#ficha").close(); const p = e.target.closest("[data-p]"); if (p) preguntar(p.dataset.p); };
+$("#ficha").onclick = e => { if (e.target === $("#ficha")) $("#ficha").close(); const f = e.target.closest("[data-f]"); if (f) { $("#ficha").close(); marcar(f.dataset.f, f.dataset.v); } const p = e.target.closest("[data-p]"); if (p) preguntar(p.dataset.p); };
 $("#abrirlado").onclick = () => { const o = $("#lado").classList.toggle("aberto"); $("#abrirlado").setAttribute("aria-expanded", o); };
+const abertos = new Set(JSON.parse(mem?.getItem("boletins_filtros") || "[]"));
+$("#filtros").innerHTML = Object.entries(DIM).map(([k, [t]]) => `<details id="f-${k}" ${abertos.has(k) ? "open" : ""}><summary>${t}<small></small><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div></div></details>`).join("");
+document.querySelectorAll("#filtros details").forEach(d => d.ontoggle = () => { d.open ? abertos.add(d.id.slice(2)) : abertos.delete(d.id.slice(2)); mem?.setItem("boletins_filtros", JSON.stringify([...abertos])); });
 pintar();
 }
 </script>

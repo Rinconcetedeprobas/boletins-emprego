@@ -25,7 +25,7 @@ def abrir(ruta: Path) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS fallos (data TEXT, boletin TEXT, PRIMARY KEY (data, boletin));
     """)
     # bases de datos creadas con versións anteriores
-    for taboa, novas in {"anuncios": ("extracto", "titular", "quenda", "conta_desde"), "resumos": ("destacados",)}.items():
+    for taboa, novas in {"anuncios": ("extracto", "titular", "quenda", "conta_desde", "postos"), "resumos": ("destacados",)}.items():
         columnas = {f["name"] for f in con.execute(f"PRAGMA table_info({taboa})")}
         for c in novas:
             if c not in columnas:
@@ -115,10 +115,12 @@ def aplicar_ia(con, filas: list[dict]) -> None:
 
 
 def sen_texto(con, dias: int = 30) -> list[dict]:
-    """Anuncios do BOE cuxo texto non se descargou (o seu enderezo dedúcese do identificador)."""
+    """Anuncios do BOE sen texto, ou municipais co texto cortado por versións anteriores (a 1500 caracteres).
+    O seu enderezo dedúcese do identificador."""
     desde = (date.today() - timedelta(days=dias)).isoformat()
     return [dict(f) for f in con.execute(
-        "SELECT * FROM anuncios WHERE boletin='BOE' AND (extracto IS NULL OR extracto='') AND data >= ?", (desde,))]
+        "SELECT * FROM anuncios WHERE boletin='BOE' AND (extracto IS NULL OR extracto='' "
+        "OR (length(extracto)=1500 AND organismo LIKE 'ADMINISTRACIÓN LOCAL%')) AND data >= ?", (desde,))]
 
 
 def poñer_texto(con, id_: str, texto: str) -> None:

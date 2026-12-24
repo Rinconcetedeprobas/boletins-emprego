@@ -98,7 +98,7 @@ pregunta e abre Gemini, en vez de chamar á IA desde o navegador.
 |---|---|
 | `fontes.py` | Descarga de cada boletín (API do BOE, RSS do DOG e de Lugo, web da Coruña e Pontevedra, API de Ourense) |
 | `clasificar.py` | Clasificación por palabras clave: emprego, discapacidade, tipo, categoría, prazas, prazo, grupo |
-| `presentacion.py` | Posto, entidade, zona, quenda e data límite estimada, sen IA |
+| `presentacion.py` | Postos de cada anuncio (con profesión, acceso, estudos, sistema e contrato), entidade, zona e data límite estimada, sen IA |
 | `ia.py` | Análise con Gemini ou Claude (opcional) |
 | `db.py` | Base de datos SQLite |
 | `alertas.py` | Correo e Telegram |
