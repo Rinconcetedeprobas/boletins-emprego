@@ -1,9 +1,8 @@
-# Boletíns · Emprego público e discapacidade
+# Boletíns · Emprego público
 
 Programa que cada día le o **BOE**, o **DOG** e os **BOP da Coruña, Lugo, Ourense e Pontevedra**,
 selecciona todo o relacionado con **oposicións, prazas, bolsas e emprego público**, clasifícao
-**por profesión e tipo de anuncio**, destaca o relacionado coa **discapacidade** (prazas reservadas,
-axudas, convenios…), e:
+**por profesión e tipo de anuncio**, saca das bases **que requisitos piden e como son as probas**, e:
 
 - xera unha **páxina web interactiva** (`web/index.html`) con buscador e filtros;
 - envía **alertas por correo e/ou Telegram** só cos anuncios que che interesan;
@@ -65,8 +64,8 @@ O PC ten que estar aceso (se estaba apagado, a tarefa execútase ao acendelo).
 ## 4. IA: Gemini (opcional, recomendable)
 
 Sen IA a páxina xa funciona: o posto, as prazas, a quenda e a data límite sácanse do texto con regras.
-Con Gemini cada anuncio leva ademais un titular claro e un **resumo en galego**, afínanse o tipo, as
-prazas reservadas e o prazo, e cada día ten a súa portada («O día en breve») con destacados.
+Con Gemini cada anuncio leva ademais un titular claro e un **resumo en galego**, afínanse o tipo e
+o prazo, repásanse os requisitos e as probas das convocatorias galegas, e cada día ten a súa portada («O día en breve») con destacados.
 
 1. Crea unha clave en https://aistudio.google.com/apikey
 2. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**, nome `GEMINI_API_KEY`.
@@ -97,7 +96,8 @@ pregunta e abre Gemini, en vez de chamar á IA desde o navegador.
 | Ficheiro | Para que serve |
 |---|---|
 | `fontes.py` | Descarga de cada boletín (API do BOE, RSS do DOG e de Lugo, web da Coruña e Pontevedra, API de Ourense) |
-| `clasificar.py` | Clasificación por palabras clave: emprego, discapacidade, tipo, categoría, prazas, prazo, grupo |
+| `clasificar.py` | Clasificación por palabras clave: emprego, tipo, categoría, prazas, prazo, grupo |
+| `bases.py` | Requisitos e probas das bases completas, cada un coa frase oficial da que sae |
 | `presentacion.py` | Postos de cada anuncio (con profesión, acceso, estudos, sistema e contrato), entidade, zona e data límite estimada, sen IA |
 | `ia.py` | Análise con Gemini ou Claude (opcional) |
 | `db.py` | Base de datos SQLite |
@@ -112,4 +112,5 @@ pregunta e abre Gemini, en vez de chamar á IA desde o navegador.
 - Se un boletín cambia o deseño da súa web, o seu lector pode deixar de funcionar
   (verase como `ERRO` na saída; os demais seguen).
 - O DOG só se pode ler o mesmo día (o RSS só ten o número actual).
-- Sen IA, a detección de prazas reservadas depende de como estea redactado o anuncio.
+- Os requisitos e as probas só se poden sacar se o boletín publica as bases enteiras. Moitos anuncios do BOE e do DOG
+  só remiten ás bases doutro boletín: aí sae «Non consta». Sácanse automaticamente e pode faltar algún.

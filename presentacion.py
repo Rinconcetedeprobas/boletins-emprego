@@ -109,8 +109,7 @@ def _quenda(t: str) -> str:
 
 
 def _posto(n: int, p: str, t: str, cat: str = "") -> dict:
-    return {"n": n, "p": p, "cat": cat, "q": _quenda(t), "s": _sistema(t), "v": _vinculo(t), "gr": _estudos(t),
-            "d": bool(re.search(r"discapacid|diversidade funcional", t, I))}
+    return {"n": n, "p": p, "cat": cat, "q": _quenda(t), "s": _sistema(t), "v": _vinculo(t), "gr": _estudos(t)}
 
 
 def _postos_boe(texto: str) -> list[dict]:
@@ -140,7 +139,7 @@ def _postos_ia(a: dict) -> list[dict]:
     except ValueError:
         return []
     return [{"n": int(x["prazas"]) if x["prazas"].isdigit() else 0, "p": x["posto"], "cat": x["categoria"], "q": x["quenda"],
-             "s": x["sistema"], "v": x["vinculo"], "gr": x["grupo"], "d": x["discapacidade"]} for x in xs]
+             "s": x["sistema"], "v": x["vinculo"], "gr": x["grupo"]} for x in xs]
 
 
 def _entidade(a: dict) -> str:
@@ -238,6 +237,43 @@ def data_limite(publicado: str, prazo: str) -> str:
     return d.isoformat()
 
 
+PROBAS = {"test": "Test", "desenvolvemento": "Escrito", "practica": "Práctico", "fisica": "Probas físicas", "oral": "Oral",
+          "entrevista": "Entrevista", "psicotecnica": "Psicotécnico", "galego": "Proba de galego", "meritos": "Méritos"}
+REQUISITOS = {"carne": "Carné de conducir", "experiencia": "Experiencia", "antiguidade": "Xa ser persoal",
+              "delitos": "Certificado de delitos sexuais", "reserva": "Praza reservada"}
+
+
+def _bases(a: dict, postos: list[dict]) -> None:
+    """Requisitos e probas (ver bases.py) e as súas claves para filtrar: rk e pk."""
+    try:
+        d = json.loads(a.get("detalle") or "{}")
+    except ValueError:
+        d = {}
+    a["req"], a["pro"] = d.get("req") or [], d.get("pro") or []
+    # unhas bases para varias prazas distintas mesturan condicións: vense na ficha, pero non se etiquetan
+    a["multi"] = bool(a["req"] or a["pro"]) and (len(postos) > 1 or bool(re.search(r"varios procesos|diversas prazas|varias prazas", a["titulo"], I)))
+    if a["multi"]:
+        a["rk"] = a["pk"] = []
+        return
+    # nos procesos con quenda libre a antigüidade só se lle pide á promoción interna
+    if "antiguidade" in {r["t"] for r in a["req"]} and (len(postos) > 1 or postos[0]["q"] in ("libre", "mixta")):
+        a["req"] = [{**r, "v": r["v"] + " (só promoción interna)", "t": "interna"} if r["t"] == "antiguidade" else r for r in a["req"]]
+    req = {r["t"]: r for r in a["req"]}
+    a["rk"] = [REQUISITOS[t] for t in REQUISITOS if t in req]
+    m = re.search(r"celga\s*(\d)", req.get("galego", {}).get("v", ""), I)
+    if m:
+        a["rk"].insert(0, f"Celga {m[1]}")
+    tipos = [p["t"] for p in a["pro"]]
+    a["pk"] = ["Só méritos"] if tipos == ["meritos"] else [PROBAS[t] for t in dict.fromkeys(tipos) if t != "meritos"]
+    if len(postos) == 1:
+        p, tit = postos[0], req.get("titulacion", {}).get("v", "")
+        if not p["gr"]:
+            p["gr"] = "C2" if re.search(r"\bESO\b|secundaria|graduado escolar", tit, I) else "C1" if re.search(r"bach|t[eé]cnico(?!\S* superior)", tit, I) \
+                else "B" if re.search(r"t[eé]cnico\S* superior", tit, I) else ""
+        if not p["q"] and "antiguidade" in req:
+            p["q"] = "interna"
+
+
 def preparar(a: dict) -> dict:
     """Engade ao anuncio os campos que usa a páxina (non modifica a base de datos)."""
     a = dict(a)
@@ -245,9 +281,6 @@ def preparar(a: dict) -> dict:
     postos = _postos_boe(txt) if a["boletin"] == "BOE" else []
     if postos and not a.get("titular"):
         a["prazas"] = str(sum(p["n"] for p in postos))
-        reservadas = sum(p["n"] for p in postos if p["d"])
-        if reservadas:
-            a["prazas_disc"], a["discapacidade"] = str(reservadas), 1
     elif not a.get("titular"):
         # "corenta e dúas (42) prazas", "once (11) prazas... e tres (3)": manda a cifra entre parénteses
         m = re.search(r"\((\d{1,4})\)\s+(?:prazas|plazas)", a["titulo"], I) \
@@ -257,8 +290,6 @@ def preparar(a: dict) -> dict:
             a["prazas"] = str(n)
         elif a["boletin"] == "BOP Lugo" or re.fullmatch(r"(19|20)\d\d", a.get("prazas") or ""):
             a["prazas"] = ""  # era un ano ou unha cifra doutro anuncio da mesma páxina
-    if (a.get("prazas_disc") or "").isdigit() and int(a["prazas_disc"]) > max(200, int(a["prazas"]) if (a["prazas"] or "").isdigit() else 0):
-        a["prazas_disc"] = "Si (ver bases)"
     a["titular_ia"] = bool(a.get("titular"))
     a["titular"] = a.get("titular") or _titular(a, postos)
     a["entidade"] = _entidade(a)
@@ -273,11 +304,12 @@ def preparar(a: dict) -> dict:
         if a.get("tipo") not in PRESENTARSE:
             p["s"] = p["v"] = ""  # nas listas e ofertas estes datos adoitan ser doutros procesos
         postos = [p]
+    _bases(a, postos)
     for p in postos:
         p["cat"] = p["cat"] or a.get("categoria") or "Outros"
     a["postos"] = postos
     a["quenda"] = postos[0]["q"] if len({p["q"] for p in postos}) == 1 else "mixta"
-    a["cambio"] = bool(re.search(r"nulidade|modific|corrix|corrig|correcci[oó]n|ampl[ií]a|resolve|resuelve|desert|desist|renuncia|baremaci|proposta de (?:contrataci|nomea)",
+    a["cambio"] = bool(re.search(r"nulidade|modific|corrix|corrig|correcci[oó]n|ampl[ií]a|resolve|resuelve|desert|desist|renuncia|empraza|contencios|baremaci|proposta de (?:contrataci|nomea)",
                                  a["titulo"], I))
     # Nos BOP o prazo adoita contar desde un anuncio posterior no BOE: só se estima se consta que conta desde este.
     desde = a.get("conta_desde") or ("esta publicación" if a["boletin"] == "BOE" else "")

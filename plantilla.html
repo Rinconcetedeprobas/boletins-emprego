@@ -13,7 +13,6 @@
   --bg:light-dark(#fff,#0f1116);--ink:light-dark(#14161c,#eceef4);--mut:light-dark(#5a5f6e,#a2a8b8);
   --rule:light-dark(#dfe1e8,#2a2e3a);--soft:light-dark(#f3f4f8,#191c25);
   --azul:light-dark(#1a3ccc,#9db1ff);--campo:light-dark(#1a3ccc,#182a80);--sol:#ffd84a;
-  --disc:light-dark(#a3126a,#ff9ad0);--disc-s:light-dark(#fdeaf4,#3a1530);
   --urx:light-dark(#b3300a,#ffab8a);--urx-s:light-dark(#ffeee7,#3c1c10)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -90,10 +89,9 @@ h1::first-letter{text-transform:uppercase}
 .busca{position:relative}.busca svg{position:absolute;left:14px;top:14px;color:var(--mut)}
 .busca input{width:100%;height:48px;padding:0 14px 0 44px;border:1px solid light-dark(#8b90a0,#5b6172);border-radius:12px;background:var(--bg);font-size:16px}
 .ferr{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
-.ferr select,.chip{height:44px;border:1px solid var(--rule);border-radius:12px;padding:0 14px;background:var(--bg);font-size:15px;font-weight:500}
+.ferr select{height:44px;border:1px solid var(--rule);border-radius:12px;padding:0 14px;background:var(--bg);font-size:15px;font-weight:500}
 .ferr select{max-width:100%;padding-right:8px}
-.chip:hover,.ferr select:hover{border-color:var(--mut)}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ferr select:hover{border-color:var(--mut)}
 .conta{display:flex;align-items:center;gap:4px 16px;margin:14px 0 8px;font-size:15px;color:var(--mut)}
 .conta select{margin-left:auto;height:44px;border:0;background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
 .conta button,.lig{color:var(--azul);font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -117,8 +115,16 @@ h1::first-letter{text-transform:uppercase}
 .et .cat{background:light-dark(#e8edff,#1c2550);color:light-dark(#1a3ccc,#b9c6ff);border-color:transparent}
 .et .q-libre{background:light-dark(#dff5e6,#12351f);color:light-dark(#11602f,#8fe0ab);border-color:transparent}
 .et .q-interna,.et .q-mobilidade{background:light-dark(#f6edcf,#3a3013);color:light-dark(#6b5200,#f0d680);border-color:transparent}
-.et .d{background:var(--disc-s);color:var(--disc);border-color:transparent}.et .c{background:var(--urx-s);color:var(--urx);border-color:transparent}
+.et .c{background:var(--urx-s);color:var(--urx);border-color:transparent}
 .et [aria-pressed=true]{box-shadow:0 0 0 2px currentColor}
+.pi{margin-top:7px;align-items:baseline}.pi>em{font-style:normal;font-weight:500;color:var(--mut);width:46px;border:0;padding:0}
+.pi .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38ch}
+.rq{padding:0;list-style:none;margin:0;border-bottom:1px solid var(--rule);counter-reset:n}
+.rq li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.rq li>span{color:var(--mut);font-size:15px}
+ol.rq li{grid-template-columns:22px minmax(0,1fr);counter-increment:n}ol.rq li::before{content:counter(n);font-weight:800;color:var(--mut)}
+.rq i{font-style:normal;font-size:13px;font-weight:600;color:var(--urx);background:var(--urx-s);padding:2px 8px;border-radius:7px;white-space:nowrap}
+.rq summary{font-size:14px;color:var(--azul);cursor:pointer;width:max-content;padding:4px 0}.rq q{display:block;font-size:15px;color:var(--mut);overflow-wrap:anywhere;padding-bottom:4px}
 .vp{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-top:8px;padding:0 14px 0 10px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px}
 .vp svg{transition:transform .15s}.vp[aria-expanded=true] svg{transform:rotate(180deg)}
 .postos{margin-top:10px;position:relative;z-index:1}
@@ -193,7 +199,6 @@ dt{color:var(--mut);font-size:15px}dd{font-weight:600}dd small{display:block;fon
 <main>
   <nav class="tabs" id="tabs" aria-label="Seccións">
     <button data-t="emprego">Emprego público <small></small></button>
-    <button data-t="disc">Discapacidade <small></small></button>
     <button data-t="gard">Gardados <small></small></button>
   </nav>
   <div class="dia"><div><h1 id="tit"></h1><p id="sub"></p></div>
@@ -203,7 +208,6 @@ dt{color:var(--mut);font-size:15px}dd{font-weight:600}dd small{display:block;fon
   <div class="ferr">
     <select id="zona" aria-label="Onde"><option value="">En calquera sitio</option><option value="galicia">En Galicia</option><option value="estatal">Estatais</option><option value="resto">Resto de España</option></select>
     <select id="que" aria-label="Que tipo de anuncio"><option value="">Todos os anuncios</option><option value="abertas">Para presentarse</option><option value="oep">Ofertas de emprego (OEP)</option><option value="traslados">Traslados e provisión</option><option value="segue">Listas, exames e cambios</option></select>
-    <button class="chip" id="reserva" aria-pressed="false">Con reserva por discapacidade</button>
   </div>
   <div id="activos"></div>
   <div class="conta"><span id="conta" aria-live="polite"></span><button id="limpar" hidden>Quitar filtros</button><select id="orde" aria-label="Ordenar"><option value="zona">Para presentarse primeiro</option><option value="prazo">Remata antes</option><option value="prazas">Máis prazas</option></select></div>
@@ -232,26 +236,29 @@ const hoxe = iso(new Date());
 
 const grupo = a => a.cambio ? "segue" : /^(Conv|Bolsa)/.test(a.tipo) ? "abertas" : /^Oferta/.test(a.tipo) ? "oep" : /^Concurso/.test(a.tipo) ? "traslados" : "segue";
 const X = D.anuncios.map(a => ({...a, g: grupo(a), np: parseInt(a.prazas) || 0,
-  txt: plano([a.titular, ...a.postos.map(p => p.p), a.titulo, a.entidade, a.organismo, a.resumo, a.categoria].join(" "))}));
+  txt: plano([a.titular, ...a.postos.map(p => p.p), a.titulo, a.entidade, a.organismo, a.resumo, a.categoria, ...a.req.map(r => r.v), ...a.pk].join(" "))}));
 const porId = new Map(X.map(a => [a.id, a]));
 const datas = [...new Set(X.map(a => a.data))].sort();
 const ult = datas.at(-1);
 let gard = new Set(JSON.parse(mem?.getItem("boletins_gardados") || "[]"));
-const E = {t: "emprego", dias: new Set(ult ? [ult] : []), f: {cat: new Set(), q: new Set(), gr: new Set(), s: new Set(), v: new Set(), bol: new Set()}, exp: new Map(), reserva: false, mes: (ult || hoxe).slice(0, 7), lim: 60};
+const E = {t: "emprego", dias: new Set(ult ? [ult] : []), f: {cat: new Set(), q: new Set(), gr: new Set(), s: new Set(), v: new Set(), req: new Set(), pro: new Set(), bol: new Set()}, exp: new Map(), mes: (ult || hoxe).slice(0, 7), lim: 60};
 $("#zona").value = mem?.getItem("boletins_zona") || "";
 
 const semana = () => { const d = dt(ult); d.setDate(d.getDate() - 6); const l = iso(d); return datas.filter(x => x >= l); };
 const igual = xs => xs.length === E.dias.size && xs.every(x => E.dias.has(x));
-const naTab = a => E.t === "emprego" ? a.emprego : E.t === "disc" ? a.discapacidade : gard.has(a.id);
+const naTab = a => E.t === "emprego" ? a.emprego : gard.has(a.id);
 const noDia = a => E.t === "gard" || E.dias.has(a.data);
 const quedan = a => a.ata ? Math.round((dt(a.ata) - dt(hoxe)) / 864e5) : null;
 
-// filtros da esquerda: os de posto (todos menos o boletín) teñen que cumprirse no MESMO posto
+// filtros da esquerda: os de posto teñen que cumprirse no MESMO posto
 const DIM = {
   cat: ["Profesión", {}], q: ["Acceso", {libre: "Acceso libre", interna: "Promoción interna", mobilidade: "Mobilidade", "": "Non consta"}],
   gr: ["Estudos", {A1: "A1 · Universidade", A2: "A2 · Universidade", B: "B · FP superior", C1: "C1 · Bacharelato", C2: "C2 · ESO", E: "E · Sen título", "": "Non consta"}],
-  s: ["Sistema", {"": "Non consta"}], v: ["Contrato", {"": "Non consta"}], bol: ["Boletín", {}]};
+  s: ["Sistema", {"": "Non consta"}], v: ["Contrato", {"": "Non consta"}],
+  req: ["Requisitos", {"": "Non consta"}], pro: ["Probas", {"": "Non consta"}], bol: ["Boletín", {}]};
 const POSTO = ["cat", "q", "gr", "s", "v"];
+// os que son do anuncio enteiro
+const ANU = {bol: a => [a.boletin], req: a => a.g !== "abertas" ? [] : a.rk.length ? a.rk : [""], pro: a => a.g !== "abertas" ? [] : a.pk.length ? a.pk : [""]};
 const valores = (p, k) => k === "q" && p.q === "mixta" ? ["libre", "interna"] : [p[k]];
 const nome = (k, v) => DIM[k][1][v] ?? v;
 const postoOk = (p, sen) => POSTO.every(k => k === sen || !E.f[k].size || valores(p, k).some(v => E.f[k].has(v)));
@@ -260,11 +267,11 @@ const hai = () => POSTO.some(k => E.f[k].size);
 // todos os filtros menos o indicado (para que cada contador diga o que habería ao tocalo)
 function pasa(a, sen) {
   const q = plano($("#q").value.trim()), z = $("#zona").value, w = $("#que").value;
-  return naTab(a) && (sen === "dia" || noDia(a)) && a.postos.some(p => postoOk(p, sen)) && (sen === "bol" || !E.f.bol.size || E.f.bol.has(a.boletin))
-    && (!z || a.zona === z) && (!w || a.g === w) && (!E.reserva || a.prazas_disc)
+  return naTab(a) && (sen === "dia" || noDia(a)) && a.postos.some(p => postoOk(p, sen)) && Object.keys(ANU).every(k => k === sen || !E.f[k].size || ANU[k](a).some(v => E.f[k].has(v)))
+    && (!z || a.zona === z) && (!w || a.g === w)
     && (!q || q.split(/\s+/).every(p => a.txt.includes(p)));
 }
-const filtrado = () => hai() || E.f.bol.size || E.reserva || $("#q").value || $("#zona").value || $("#que").value;
+const filtrado = () => Object.values(E.f).some(s => s.size) || $("#q").value || $("#zona").value || $("#que").value;
 
 function calendario() {
   const [y, m] = E.mes.split("-").map(Number), n = {};
@@ -301,8 +308,8 @@ function breve(vis) {
   let dest = (r?.destacados || []).map(x => ({a: porId.get(x.id), m: x.motivo})).filter(x => x.a).slice(0, 4);
   const auto = !dest.length;
   if (auto) dest = vis.filter(a => a.g === "abertas" && a.quenda !== "interna" && (quedan(a) ?? 0) >= 0)
-    .map(a => ({a, p: (a.zona === "galicia" ? 40 : 0) + Math.min(a.np, 60) + (a.prazas_disc ? 15 : 0)})).sort((x, y) => y.p - x.p).slice(0, 3)
-    .map(({a}) => ({a, m: [a.np && pl(a.np, "praza", "prazas"), a.prazas_disc && "con reserva por discapacidade"].filter(Boolean).join(", ")}));
+    .map(a => ({a, p: (a.zona === "galicia" ? 40 : 0) + Math.min(a.np, 60)})).sort((x, y) => y.p - x.p).slice(0, 3)
+    .map(({a}) => ({a, m: [a.np && pl(a.np, "praza", "prazas"), a.pk.slice(0, 2).join(" e ").toLowerCase()].filter(Boolean).join(", ")}));
   c.hidden = E.t === "gard" || filtrado() || (!r && dest.length < 2);
   if (c.hidden) return;
   c.innerHTML = `<header><h2>${r ? "O día en breve" : "Por onde empezar"}</h2><span>${r ? "Resumo escrito por IA" : "Escollidas por número de prazas, Galicia primeiro"}</span></header>`
@@ -323,14 +330,31 @@ const etiquetas = a => {
   POSTO.slice(1).forEach(k => comun[k] = ps.every(p => p[k] === ps[0][k]) ? ps[0][k] : "");
   return cats.slice(0, 3).map(c => et("cat", c)).join("") + (cats.length > 3 ? `<span>${pl(cats.length - 3, "profesión", "profesións")} máis</span>` : "") + etPosto(comun, ["cat"]) + avisos(a);
 };
-const avisos = a => [  a.cambio ? `<span class="c">Cambio ou resolución</span>` : a.g !== "abertas" && a.tipo ? `<span>${esc(a.tipo)}</span>` : "",
-  a.discapacidade ? `<span class="d">${a.prazas_disc ? (/^\d+$/.test(a.prazas_disc) ? `${pl(+a.prazas_disc, "praza reservada", "prazas reservadas")} por discapacidade` : "Reserva por discapacidade") : "Discapacidade"}</span>` : ""].join("");
+const avisos = a => a.cambio ? `<span class="c">Cambio ou resolución</span>` : a.g !== "abertas" && a.tipo ? `<span>${esc(a.tipo)}</span>` : "";
+// que piden e como se examina: unha liña cada un, só se as bases o din
+const TIT = {titulacion: "Título", galego: "Galego", carne: "Conducir", experiencia: "Experiencia", antiguidade: "Antigüidade", interna: "Antigüidade", delitos: "Antecedentes", idade: "Idade", reserva: "Reserva", outro: "Tamén"};
+const PRO = {test: "Test", desenvolvemento: "Escrito", practica: "Exercicio práctico", fisica: "Probas físicas", oral: "Exposición oral", entrevista: "Entrevista", psicotecnica: "Psicotécnico", galego: "Proba de galego", meritos: "Valoración de méritos"};
+const piden = a => {
+  if (a.g !== "abertas") return "";
+  const t = a.req.find(r => r.t === "titulacion")?.v, tit = t && a.rk ? `<span class="tt">${esc(t)}</span>` : "";
+  const l = (n, h) => h ? `<div class="et pi"><em>${n}</em>${h}</div>` : "";
+  return a.multi ? "" : l("Piden", tit + a.rk.map(v => et("req", v)).join("")) + l("Probas", a.pk.map(v => et("pro", v)).join(""));
+};
+const cita = x => x.c ? `<details><summary>Ver a frase oficial</summary><q>${esc(x.c)}</q></details>` : "";
+function detalle(a) {
+  if (a.g !== "abertas") return "";
+  if (!a.req.length && !a.pro.length) return `<h3>Requisitos e probas</h3><p class="ofi">Este anuncio non os di: están nas bases. ${/bases|Bolet[ií]n/i.test(a.titulo + a.boletin) ? "Abre o texto oficial para ver onde se publicaron." : ""}</p>`;
+  const av = a.multi ? `<p class="ofi">Estas bases valen para varias prazas: algunhas condicións poden non ser da túa.</p>` : "";
+  return av + (a.req.length ? `<h3>Que piden</h3><ul class="rq">${a.req.map(r => `<li><span>${TIT[r.t] || "Tamén"}</span><div><b>${esc(r.v)}</b>${cita(r)}</div></li>`).join("")}</ul>` : "")
+    + (a.pro.length ? `<h3>Como son as probas</h3><ol class="rq">${a.pro.map(p => `<li><div><b>${PRO[p.t] || ""}</b>${p.v ? ` · ${esc(p.v)}` : ""}${p.e ? ` <i>Eliminatoria</i>` : ""}${cita(p)}</div></li>`).join("")}</ol>` : "")
+    + `<p class="ia">Sacado automaticamente das bases. Os requisitos xerais (nacionalidade, idade mínima...) non se repiten aquí, e pode faltar algún: confírmao no texto oficial.</p>`;
+}
 function postos(a) {
   const q = plano($("#q").value.trim()).split(/\s+/).filter(Boolean), t = p => plano(p.p);
   const busca = q.length && a.postos.some(p => q.some(w => t(p).includes(w)));
   const si = p => postoOk(p) && (!busca || q.some(w => t(p).includes(w)));
   const igual = POSTO.slice(1).filter(k => a.postos.every(p => p[k] === a.postos[0][k]));  // xa se di arriba, non se repite
-  return `<ul class="postos">${[...a.postos].sort((x, y) => si(y) - si(x)).map(p => `<li class="${si(p) ? "" : "fora"}"><b>${p.n || ""}</b><div><strong>${esc(p.p)}</strong><div class="et">${etPosto(p, igual)}${p.d ? `<span class="d">Reserva por discapacidade</span>` : ""}</div></div></li>`).join("")}</ul>`;
+  return `<ul class="postos">${[...a.postos].sort((x, y) => si(y) - si(x)).map(p => `<li class="${si(p) ? "" : "fora"}"><b>${p.n || ""}</b><div><strong>${esc(p.p)}</strong><div class="et">${etPosto(p, igual)}</div></div></li>`).join("")}</ul>`;
 }
 // se hai un filtro ou unha busca, os postos xa saen despregados
 const aberta = a => E.exp.get(a.id) ?? !!(hai() || $("#q").value.trim());
@@ -338,7 +362,7 @@ const ICO = `<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h5M10 16h5"
 const fila = a => { const q = quedan(a); return `<li class="fila">
   <div class="n">${a.np ? `<b>${a.np}</b>${a.np === 1 ? "praza" : "prazas"}` : ICO}</div>
   <div><h3><button data-id="${esc(a.id)}"><span>${esc(a.titular)}</span></button></h3><p class="ent">${esc(a.entidade)} · ${esc(a.boletin)}</p>
-  ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ""}<div class="et">${etiquetas(a)}</div>
+  ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ""}<div class="et">${etiquetas(a)}</div>${piden(a)}
   ${a.postos.length > 1 ? `<button class="vp" data-x="${esc(a.id)}" aria-expanded="${aberta(a)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>${aberta(a) ? "Agochar" : "Ver"} os ${a.postos.length} postos</button>${aberta(a) ? postos(a) : ""}` : ""}</div>
   <div class="pz${q !== null && q >= 0 && q <= 5 ? " xa" : ""}">${prazo(a)}</div>
   <button class="garda" data-g="${esc(a.id)}" aria-pressed="${gard.has(a.id)}" aria-label="Gardar ${esc(a.titular)}"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button></li>`; };
@@ -356,11 +380,10 @@ function pintar() {
   const vis = ordenar(X.filter(a => pasa(a)));
   document.querySelectorAll("#tabs button").forEach(b => {
     const t = b.dataset.t; b.setAttribute("aria-pressed", t === E.t);
-    b.querySelector("small").textContent = t === "gard" ? X.filter(a => gard.has(a.id)).length : X.filter(a => E.dias.has(a.data) && (t === "disc" ? a.discapacidade : a.emprego)).length;
+    b.querySelector("small").textContent = t === "gard" ? X.filter(a => gard.has(a.id)).length : X.filter(a => E.dias.has(a.data) && a.emprego).length;
   });
   calendario(); cabeceira(vis); breve(vis);
   filtros();
-  $("#reserva").setAttribute("aria-pressed", E.reserva);
   $("#conta").textContent = pl(vis.length, "anuncio", "anuncios"); $("#limpar").hidden = !filtrado();
   const l = vis.slice(0, E.lim), nat = $("#orde").value === "zona", porDia = nat && new Set(vis.map(a => a.data)).size > 1;
   const clave = a => !nat ? "*" : porDia ? a.data : SEC[sec(a)];
@@ -380,7 +403,7 @@ function pintar() {
 function filtros() {
   for (const k in DIM) {
     const n = {}, sel = E.f[k];
-    X.forEach(a => { if (pasa(a, k)) new Set(k === "bol" ? [a.boletin] : a.postos.filter(p => postoOk(p, k)).flatMap(p => valores(p, k))).forEach(v => n[v] = (n[v] || 0) + 1); });
+    X.forEach(a => { if (pasa(a, k)) new Set(ANU[k] ? ANU[k](a) : a.postos.filter(p => postoOk(p, k)).flatMap(p => valores(p, k))).forEach(v => n[v] = (n[v] || 0) + 1); });
     sel.forEach(v => n[v] ??= 0);
     const fixa = k === "bol" ? BOL : k === "gr" || k === "q" ? Object.keys(DIM[k][1]).filter(v => v in n).sort((a, b) => !a - !b) : null;
     const vs = fixa || Object.keys(n).sort((a, b) => !a - !b || (a === "Outros") - (b === "Outros") || n[b] - n[a]);
@@ -396,15 +419,14 @@ let aberto = null;
 function ficha(id) {
   const a = porId.get(id); if (!a) return; aberto = a;
   const q = quedan(a), pdf = url(a.url_pdf), web = url(a.url), dl = [
-    ["Prazas", a.np ? a.np + (a.prazas_disc && /^\d+$/.test(a.prazas_disc) ? `<small>${a.prazas_disc} por discapacidade</small>` : "") : ""],
-    ["Reserva", a.prazas_disc && !/^\d+$/.test(a.prazas_disc) ? "Hai reserva por discapacidade<small>O número está nas bases</small>" : ""],
+    ["Prazas", a.np || ""],
     ["Prazo", a.prazo ? esc(a.prazo) + `<small>${q !== null ? `${q < 0 ? "Rematou arredor do" : "Ata o"} ${curta(a.ata)}, data estimada. Confírmaa nas bases.` : a.conta_desde === "outra publicación" ? "Conta desde outra publicación (BOE ou DOG)." : "Mira nas bases desde cando conta."}</small>` : ""],
     ["Acceso", {libre: "Libre", interna: "Só promoción interna<small>Para quen xa traballa nesa administración</small>", mixta: "Libre e promoción interna"}[a.quenda]],
     ["Estudos", a.postos.length === 1 && esc(a.postos[0].gr && nome("gr", a.postos[0].gr))], ["Sistema", a.postos.length === 1 && esc(a.postos[0].s)], ["Contrato", a.postos.length === 1 && esc(a.postos[0].v)], ["Tipo", esc(a.tipo)], ["Publicado", `${longa(a.data)}<small>${esc(a.boletin)}</small>`]];
   $("#fbol").textContent = a.boletin;
   $("#fcorpo").innerHTML = `<h2 id="ftit">${esc(a.titular)}</h2><p>${esc(a.entidade)}</p><div class="et">${etiquetas(a)}</div>${a.postos.length > 1 ? `<h3>Os ${a.postos.length} postos</h3>${postos(a)}` : ""}`
     + (a.resumo ? `<h3>En poucas palabras</h3><p>${esc(a.resumo)}</p><p class="ia">Escrito por IA. O que vale é o texto oficial.</p>` : "")
-    + `<dl>${dl.filter(x => x[1]).map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>
+    + detalle(a) + `<dl>${dl.filter(x => x[1]).map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>
     <div class="bt">${pdf ? `<a class="pr" href="${pdf}" target="_blank" rel="noopener">Abrir o PDF oficial</a>` : ""}${web && web !== pdf ? `<a class="${pdf ? "" : "pr"}" href="${web}" target="_blank" rel="noopener">Ver no boletín</a>` : ""}</div>
     <div class="preg"><h3>Pregúntalle a Gemini</h3><p id="pmsg">Copia a pregunta co enlace do anuncio e abre Gemini: só tes que pegala.</p><div class="bt">${["Podo presentarme?", "Que temario entra?", "Como me inscribo?"].map(t => `<button data-p="${t}">${t}</button>`).join("")}</div></div>
     <h3>Título oficial</h3><p class="ofi">${esc(a.titulo)}</p>`;
@@ -435,10 +457,9 @@ $("#seg").onclick = () => irA([datas.find(d => d > [...E.dias].sort().at(-1))]);
 $("#tabs").onclick = e => { const b = e.target.closest("button"); if (b) { E.t = b.dataset.t; refai(); } };
 $("#filtros").onchange = e => { const k = e.target.closest("details").id.slice(2), v = e.target.value; marcar(k, v); [...document.querySelectorAll(`#f-${k} input`)].find(i => i.value === v)?.focus(); };
 $("#activos").onclick = e => { const b = e.target.closest("button"); if (b) marcar(b.dataset.f, b.dataset.v); };
-$("#reserva").onclick = () => { E.reserva = !E.reserva; refai(); };
 $("#q").oninput = refai; $("#que").onchange = refai; $("#orde").onchange = refai;
 $("#zona").onchange = () => { mem?.setItem("boletins_zona", $("#zona").value); refai(); };
-$("#limpar").onclick = () => { Object.values(E.f).forEach(s => s.clear()); E.reserva = false; E.exp.clear(); ["#q", "#zona", "#que"].forEach(s => $(s).value = ""); mem?.setItem("boletins_zona", ""); refai(); };
+$("#limpar").onclick = () => { Object.values(E.f).forEach(s => s.clear()); E.exp.clear(); ["#q", "#zona", "#que"].forEach(s => $(s).value = ""); mem?.setItem("boletins_zona", ""); refai(); };
 $("#mais").onclick = () => { E.lim += 60; pintar(); };
 $("#lista").onclick = e => {
   const x = e.target.closest("[data-x]"), f = e.target.closest("[data-f]");

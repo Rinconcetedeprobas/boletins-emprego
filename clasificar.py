@@ -2,8 +2,7 @@
 
 Decide para cada anuncio:
   emprego        -> ten que ver con oposicións, prazas, bolsas, listas, traslados...
-  discapacidade  -> trata de discapacidade (reserva de prazas, axudas, accesibilidade...)
-  tipo, categoria, prazas, prazas_disc, prazo, grupo
+  tipo, categoria, prazas, prazo, grupo
 """
 from __future__ import annotations
 
@@ -53,23 +52,6 @@ EXCLUIR = re.compile(
     r"premios?|becas? de|estatutos|municipalizaci|aparcadoir|abastos|mercadillo|aparcamiento|"
     r"contencioso|remisi[oó]n (ao|al) (tribunal|xulgado|juzgado)|(plaza|praza) n\.?\s?[º°o]\.?\s?\d",
     I)
-
-# ------------------------------------------------------------ discapacidade
-DISCAPACIDADE = re.compile(
-    r"discapacid|discapacit|diversidade funcional|diversidad funcional|minusv[aá]l|"
-    r"grao de discapacidade|grado de discapacidad|persoas con discapacidade|personas con discapacidad|"
-    r"centros? especia(is|les) de emp|inclusi[oó]n (laboral|social) de persoas|"
-    r"accesibilidade universal|accesibilidad universal|lingua de signos|lengua de signos|"
-    r"autismo|par[aá]lise cerebral|parálisis cerebral|síndrome de down|s[ií]ndrome de down|"
-    r"cegos|ciegos|xordos|sordos|\bONCE\b|COGAMI|Plena Inclusi[oó]n|CERMI|"
-    r"recoñecemento da dependencia|reconocimiento de la dependencia|lei de dependencia|ley de dependencia",
-    I)
-_DISC = r"(?:discapacid|diversidad[e]? funcional)"
-RESERVA_DISC = re.compile(
-    rf"(reserv\w*|turno|cupo|quenda)[^.]{{0,120}}{_DISC}|{_DISC}[^.]{{0,120}}(reserv\w*|turno|cupo|quenda)", I)
-NUM_RESERVA = re.compile(
-    rf"\b(\d+|unha|una|dunha|dúas|dos|tres|catro|cuatro|cinco)\s*(?:\(\d+\)\s*)?(?:(?:praza|plaza)s?\s*)?"
-    rf"(?:[^.,]{{0,40}}?)(?:quenda|turno|cupo|reserva)\s+[^.,]{{0,25}}?{_DISC}", I)
 
 # --------------------------------------------------------------- tipo
 TIPO_REGRAS = [
@@ -128,21 +110,15 @@ def clasificar(a: dict, texto: str = "") -> dict:
     emprego = sec_emprego or (bool(EMPREGO.search(a["titulo"])) and
                               (not EXCLUIR.search(a["titulo"]) or bool(FORTE.search(a["titulo"]))))
     a["emprego"] = emprego
-    a["discapacidade"] = bool(DISCAPACIDADE.search(base)) or (emprego and bool(RESERVA_DISC.search(texto)))
 
     a["tipo"] = next((t for t, rx in TIPO_REGRAS if rx.search(a["titulo"])), "Outros") if emprego else ""
     a["categoria"] = next((c for c, rx in CAT_REGRAS if rx.search(base)), None) \
         or next((c for c, rx in CAT_REGRAS if rx.search(texto[:3000])), "Outros")
-    if not emprego and not a["discapacidade"]:
+    if not emprego:
         a["categoria"] = ""
 
     m = PRAZAS.search(a["titulo"]) or (PRAZAS.search(texto[:4000]) if emprego else None)
     a["prazas"] = _num(m.group(1)) if m and emprego else ""
-    m = NUM_RESERVA.search(a["titulo"]) or NUM_RESERVA.search(texto)
-    a["prazas_disc"] = _num(m.group(1)) if m and emprego else (
-        "Si (ver bases)" if emprego and RESERVA_DISC.search(f"{a['titulo']} {texto}") else "")
-    if a["prazas_disc"]:
-        a["discapacidade"] = True
     m = PRAZO.search(texto)
     a["prazo"] = f"{_num(m.group(1))} días {m.group(2) or ''}".strip() if m else ""
     m = GRUPO.search(todo)

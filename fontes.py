@@ -222,6 +222,40 @@ FONTES = {
 _pdf_cache: dict[str, bytes] = {}
 
 
+def _corpo_html(t: str) -> str:
+    m = (re.search(r'(?s)id="contenido"[^>]*>(.*?)<div id="pie"', t)  # BOP Coruña
+         or re.search(r'(?s)<div[^>]+(?:class|id)="[^"]*(?:story|contido|texto|content)[^"]*"[^>]*>(.*)', t))
+    return m.group(1) if m else t
+
+
+def texto_bases(a: dict) -> str:
+    """O anuncio enteiro (requisitos e probas van moi abaixo). Lanza unha excepción se non se pode descargar."""
+    if a["boletin"] == "BOE":
+        m = re.search(r"(?s)<texto>(.*)</texto>", http_get(f"https://www.boe.es/diario_boe/xml.php?id={a['id']}").text)
+        if not m:
+            raise ValueError("resposta do BOE sen texto")
+        return limpar(m.group(1))
+    if not a["url"].split("#")[0].endswith(".pdf") and a["boletin"] in ("DOG", "BOP A Coruña"):
+        return limpar(_corpo_html(http_get(a["url"]).text))
+    from io import BytesIO
+    from pypdf import PdfReader
+    pdf = a["url_pdf"] or a["url"]
+    if pdf not in _pdf_cache:
+        _pdf_cache[pdf] = http_get(pdf).content
+    paxinas = PdfReader(BytesIO(_pdf_cache[pdf])).pages
+    if a["boletin"] != "BOP Lugo":
+        return re.sub(r"\s+", " ", " ".join(p.extract_text() or "" for p in paxinas[:60])).strip()
+    # o PDF de Lugo trae todo o boletín: cada anuncio remata coa súa marca de rexistro, "R. 3469"
+    pax, rexistro, t = re.search(r"#page=(\d+)", a["url"]), a["id"].rsplit("-", 1)[-1], ""
+    fin = re.compile(rf"\bR\.\s?{rexistro}\b")
+    for p in paxinas[int(pax[1]) - 1 if pax else 0:][:60]:
+        t += " " + re.sub(r"\s+", " ", p.extract_text() or "")
+        m = fin.search(t)
+        if m:
+            return re.split(r"\bR\.\s?\d{3,5}\b", t[:m.start()])[-1].strip()
+    return ""
+
+
 def texto_completo(anuncio: dict, max_chars: int = 9000) -> str:
     """Descarga o texto do anuncio (HTML, XML ou PDF). Devolve "" se falla."""
     fonte = anuncio.get("fonte_texto")
@@ -236,9 +270,7 @@ def texto_completo(anuncio: dict, max_chars: int = 9000) -> str:
                 m = re.search(r"(?s)<texto>(.*)</texto>", t)
                 t = m.group(1) if m else t
             else:
-                m = (re.search(r'(?s)id="contenido"[^>]*>(.*?)<div id="pie"', t)  # BOP Coruña
-                     or re.search(r'(?s)<div[^>]+(?:class|id)="[^"]*(?:story|contido|texto|content)[^"]*"[^>]*>(.*)', t))
-                t = m.group(1) if m else t
+                t = _corpo_html(t)
             return limpar(t)[:max_chars]
         if tipo == "pdf":
             from io import BytesIO

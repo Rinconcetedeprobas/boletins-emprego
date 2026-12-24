@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 CAMPOS = ["id", "boletin", "ambito", "data", "titulo", "organismo", "seccion", "url", "url_pdf",
-          "emprego", "discapacidade", "tipo", "categoria", "resumo", "prazas", "prazas_disc",
+          "emprego", "tipo", "categoria", "resumo", "prazas",
           "prazo", "grupo", "ia", "extracto"]
 
 
@@ -17,15 +17,15 @@ def abrir(ruta: Path) -> sqlite3.Connection:
     con.executescript("""
         CREATE TABLE IF NOT EXISTS anuncios (
             id TEXT PRIMARY KEY, boletin TEXT, ambito TEXT, data TEXT, titulo TEXT, organismo TEXT,
-            seccion TEXT, url TEXT, url_pdf TEXT, emprego INTEGER, discapacidade INTEGER, tipo TEXT,
-            categoria TEXT, resumo TEXT, prazas TEXT, prazas_disc TEXT, prazo TEXT, grupo TEXT,
+            seccion TEXT, url TEXT, url_pdf TEXT, emprego INTEGER, tipo TEXT,
+            categoria TEXT, resumo TEXT, prazas TEXT, prazo TEXT, grupo TEXT,
             ia INTEGER, notificado INTEGER DEFAULT 0, creado TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE INDEX IF NOT EXISTS ix_data ON anuncios(data);
         CREATE TABLE IF NOT EXISTS resumos (data TEXT PRIMARY KEY, texto TEXT);
         CREATE TABLE IF NOT EXISTS fallos (data TEXT, boletin TEXT, PRIMARY KEY (data, boletin));
     """)
     # bases de datos creadas con versións anteriores
-    for taboa, novas in {"anuncios": ("extracto", "titular", "quenda", "conta_desde", "postos"), "resumos": ("destacados",)}.items():
+    for taboa, novas in {"anuncios": ("extracto", "titular", "quenda", "conta_desde", "postos", "detalle"), "resumos": ("destacados",)}.items():
         columnas = {f["name"] for f in con.execute(f"PRAGMA table_info({taboa})")}
         for c in novas:
             if c not in columnas:
@@ -38,10 +38,10 @@ TIPOS_A_RESUMIR = ("Convocatoria / bases", "Bolsa de emprego", "Oferta de empreg
 
 def para_resumir(con, data: str, todos: bool = False) -> list[dict]:
     """Anuncios dun día que aínda non teñen resumo (por defecto só convocatorias, bolsas e OEP)."""
-    sql = "SELECT id, boletin, organismo, titulo, tipo, categoria, prazas, prazas_disc, prazo, extracto " \
+    sql = "SELECT id, boletin, organismo, titulo, tipo, categoria, prazas, prazo, extracto " \
           "FROM anuncios WHERE data=? AND (resumo IS NULL OR resumo='')"
     filas = [dict(f) for f in con.execute(sql, (data,))]
-    return filas if todos else [f for f in filas if f["tipo"] in TIPOS_A_RESUMIR or (f["prazas_disc"] and f["tipo"])]
+    return filas if todos else [f for f in filas if f["tipo"] in TIPOS_A_RESUMIR]
 
 
 def poñer_resumos(con, resumos: dict[str, str]) -> int:
@@ -54,15 +54,15 @@ def poñer_resumos(con, resumos: dict[str, str]) -> int:
 
 
 def gardar(con: sqlite3.Connection, anuncios: list[dict]) -> int:
-    """Garda só os anuncios de emprego ou discapacidade. Devolve cantos son novos."""
+    """Garda só os anuncios de emprego. Devolve cantos son novos."""
     novos = 0
     for a in anuncios:
-        if not (a.get("emprego") or a.get("discapacidade")):
+        if not a.get("emprego"):
             continue
         existe = con.execute("SELECT ia FROM anuncios WHERE id=?", (a["id"],)).fetchone()
         if existe and existe["ia"] and not a.get("ia"):
             continue  # non pisar unha análise con IA por unha só de palabras clave
-        vals = [int(a[c]) if c in ("emprego", "discapacidade", "ia") else a.get(c, "") for c in CAMPOS]
+        vals = [int(a[c]) if c in ("emprego", "ia") else a.get(c, "") for c in CAMPOS]
         if existe:
             con.execute(f"UPDATE anuncios SET {', '.join(c + '=?' for c in CAMPOS[1:])} WHERE id=?",
                         vals[1:] + [a["id"]])
@@ -95,14 +95,14 @@ def fallos_recentes(con, data: str, dias: int = 7) -> list[tuple[str, str]]:
 
 def do_dia(con, data: str) -> list[dict]:
     return [dict(f) for f in con.execute(
-        "SELECT * FROM anuncios WHERE data=? AND (emprego=1 OR discapacidade=1)", (data,))]
+        "SELECT * FROM anuncios WHERE data=? AND emprego=1", (data,))]
 
 
 def pendentes_ia(con, dias: int = 30) -> list[dict]:
     """Anuncios que a IA aínda non analizou, os máis recentes primeiro."""
     desde = (date.today() - timedelta(days=dias)).isoformat()
     return [dict(f) for f in con.execute(
-        "SELECT * FROM anuncios WHERE (titular IS NULL OR titular='') AND data >= ? "
+        "SELECT * FROM anuncios WHERE emprego=1 AND (titular IS NULL OR titular='') AND data >= ? "
         "ORDER BY data DESC, ambito='Estatal', id", (desde,))]
 
 
@@ -123,6 +123,27 @@ def sen_texto(con, dias: int = 30) -> list[dict]:
         "OR (length(extracto)=1500 AND organismo LIKE 'ADMINISTRACIÓN LOCAL%')) AND data >= ?", (desde,))]
 
 
+def pendentes_bases(con, dias: int = 30) -> list[dict]:
+    """Convocatorias e bolsas das que aínda non se leron as bases."""
+    desde = (date.today() - timedelta(days=dias)).isoformat()
+    return [dict(f) for f in con.execute(
+        "SELECT * FROM anuncios WHERE emprego=1 AND tipo IN ('Convocatoria / bases', 'Bolsa de emprego') "
+        "AND detalle IS NULL AND data >= ? ORDER BY data DESC", (desde,))]
+
+
+def poñer_detalle(con, id_: str, detalle: dict) -> None:
+    con.execute("UPDATE anuncios SET detalle=? WHERE id=?", (json.dumps(detalle, ensure_ascii=False), id_))
+    con.commit()
+
+
+def bases_sen_ia(con, dias: int = 30) -> list[dict]:
+    """Bases xa lidas con regras que a IA aínda non repasou."""
+    desde = (date.today() - timedelta(days=dias)).isoformat()
+    return [f for f in (dict(f) for f in con.execute(
+        "SELECT * FROM anuncios WHERE emprego=1 AND detalle IS NOT NULL AND data >= ? ORDER BY data DESC", (desde,)))
+        if (d := json.loads(f["detalle"])) and not d["ia"] and (d["req"] or d["pro"])]
+
+
 def poñer_texto(con, id_: str, texto: str) -> None:
     con.execute("UPDATE anuncios SET extracto=? WHERE id=?", (texto, id_))
     con.commit()
@@ -131,7 +152,7 @@ def poñer_texto(con, id_: str, texto: str) -> None:
 def ultimos(con, dias: int) -> tuple[list[dict], dict[str, dict], dict[str, list]]:
     desde = (date.today() - timedelta(days=dias)).isoformat()
     filas = [dict(f) for f in con.execute(
-        "SELECT * FROM anuncios WHERE data >= ? AND (emprego=1 OR discapacidade=1) ORDER BY data DESC, boletin, id", (desde,))]
+        "SELECT * FROM anuncios WHERE data >= ? AND emprego=1 ORDER BY data DESC, boletin, id", (desde,))]
     resumos = {f["data"]: {"texto": f["texto"], "destacados": json.loads(f["destacados"] or "[]")}
                for f in con.execute("SELECT * FROM resumos WHERE data >= ?", (desde,))}
     fallos: dict[str, list] = {}
@@ -144,7 +165,7 @@ def pendentes_aviso(con, dias: int = 3) -> list[dict]:
     """Só os últimos días: ao activar as alertas non debe chegar todo o histórico xunto."""
     desde = (date.today() - timedelta(days=dias)).isoformat()
     return [dict(f) for f in con.execute(
-        "SELECT * FROM anuncios WHERE notificado=0 AND data >= ? AND (emprego=1 OR discapacidade=1) "
+        "SELECT * FROM anuncios WHERE notificado=0 AND data >= ? AND emprego=1 "
         "ORDER BY data, boletin", (desde,))]
 
 

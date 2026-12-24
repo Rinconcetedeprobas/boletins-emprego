@@ -1,4 +1,4 @@
-"""Boletíns · Emprego público e discapacidade
+"""Boletíns · Emprego público
 
 Uso:
     python main.py                    # analiza os boletíns de hoxe
@@ -20,6 +20,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 import alertas
+import bases
 import db
 import fontes
 import ia
@@ -62,7 +63,7 @@ def ler_config() -> configparser.ConfigParser:
 def xerar_web(con, cfg) -> Path:
     filas, resumos, fallos = db.ultimos(con, cfg.getint("xeral", "dias_web", fallback=90))
     # o texto longo e os campos internos non fan falta na páxina
-    fora = {"extracto", "notificado", "creado", "ambito", "seccion"}
+    fora = {"extracto", "notificado", "creado", "ambito", "seccion", "detalle", "discapacidade", "prazas_disc"}
     anuncios = [{k: v for k, v in preparar(a).items() if k not in fora} for a in filas]
     datos = {"xerado": datetime.now().strftime("%Y-%m-%d %H:%M"), "anuncios": anuncios, "resumos": resumos, "fallos": fallos}
     js = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
@@ -73,7 +74,34 @@ def xerar_web(con, cfg) -> Path:
     return saida
 
 
-def pasar_ia(con, cfg, textos: dict[str, str]) -> None:
+def ler_bases(con) -> dict[str, str]:
+    """Le enteiras as bases das convocatorias e saca requisitos e probas. O que falle queda para a próxima vez."""
+    baleiro, faltan = {"req": [], "pro": [], "ia": False}, []
+    for a in db.pendentes_bases(con):
+        # Un extracto que non chega ao tope xa é o anuncio enteiro: remite ás bases doutro boletín.
+        # (as versións anteriores cortaban a 1500 caracteres)
+        n = len(a["extracto"] or "")
+        if a["boletin"] != "BOP Lugo" and 0 < n < 4000 and n != 1500:
+            db.poñer_detalle(con, a["id"], bases.extraer(a["extracto"]))
+        else:
+            faltan.append(a)
+
+    def baixar(a):
+        try:
+            return fontes.texto_bases(a)
+        except Exception as e:
+            print(f"  [Bases] {a['id']}: {type(e).__name__}")
+            return None
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        textos = {a["id"]: t for a, t in zip(faltan, ex.map(baixar, faltan)) if t is not None}
+    for id_, t in textos.items():
+        db.poñer_detalle(con, id_, bases.extraer(t) if t else baleiro)
+    if faltan:
+        print(f"  Bases lidas: {len(textos)} de {len(faltan)}")
+    return textos
+
+
+def pasar_ia(con, cfg, textos: dict[str, str], textos_bases: dict[str, str]) -> None:
     """Analiza o que falte (hoxe e días atrasados) ata esgotar a cota; garda lote a lote."""
     try:
         motor = ia.crear(cfg)
@@ -94,6 +122,18 @@ def pasar_ia(con, cfg, textos: dict[str, str]) -> None:
             r = ia.resumo_do_dia(motor, db.do_dia(con, dia), dia)
             if r:
                 db.gardar_resumo(con, dia, r["texto"], r["destacados"])
+        for a in [a for a in db.bases_sen_ia(con) if preparar(a)["zona"] == "galicia"][:cfg.getint("ia", "max_bases", fallback=12)]:
+            try:
+                texto = textos_bases.get(a["id"]) or fontes.texto_bases(a)
+            except Exception as e:
+                print(f"  [Bases] {a['id']}: {type(e).__name__}")
+                continue
+            d = ia.analizar_bases(motor, a, bases.limpar_bases(texto))
+            if d:
+                v = bases.validar(d, texto)
+                regras = json.loads(a["detalle"])
+                # se a IA non trae nada comprobable, queda o das regras
+                db.poñer_detalle(con, a["id"], {"req": v["req"] or regras["req"], "pro": v["pro"] or regras["pro"], "ia": True})
     except ia.ErroIA as e:
         print(f"  [IA] Paro aquí: {e}")
     print(f"  [IA] {feitos} de {len(pendentes)} analizados")
@@ -158,8 +198,8 @@ def main() -> None:
         # 1) primeira criba por título
         for a in anuncios:
             clasificar(a)
-        candidatos = [a for a in anuncios if a["emprego"] or a["discapacidade"]]
-        print(f"  -> {len(candidatos)} candidatos (emprego/discapacidade). Descargando texto completo...")
+        candidatos = [a for a in anuncios if a["emprego"]]
+        print(f"  -> {len(candidatos)} anuncios de emprego. Descargando texto completo...")
 
         # 2) texto completo dos candidatos e reclasificación máis fina
         with ThreadPoolExecutor(max_workers=5) as ex:
@@ -176,16 +216,15 @@ def main() -> None:
             a["extracto"] = textos.get(a["id"], "")[:4000]
 
         novos = db.gardar(con, candidatos)
+        textos_bases = ler_bases(con)
 
         # 3) IA opcional: mellora o que xa está gardado
         if not args.sen_ia and cfg.getboolean("ia", "activar", fallback=True):
-            pasar_ia(con, cfg, textos)
+            pasar_ia(con, cfg, textos, textos_bases)
         f = con.execute("SELECT texto FROM resumos WHERE data=?", (d.isoformat(),)).fetchone()
         resumo = f["texto"] if f else ""
 
-        emp = sum(a["emprego"] for a in candidatos)
-        disc = sum(a["discapacidade"] for a in candidatos)
-        print(f"  Gardados: {emp} de emprego, {disc} de discapacidade ({novos} novos)")
+        print(f"  Gardados: {len(candidatos)} anuncios ({novos} novos)")
 
         # 4) alertas
         if not args.sen_alertas:

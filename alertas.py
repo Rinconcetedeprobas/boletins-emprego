@@ -18,18 +18,11 @@ def filtrar(anuncios: list[dict], cfg) -> list[dict]:
     f = cfg["alertas"]
     cats, tipos, ambitos = _lista(f.get("categorias")), _lista(f.get("tipos")), _lista(f.get("ambitos"))
     claves = _lista(f.get("palabras_clave"))
-    so_disc = f.getboolean("so_discapacidade", fallback=False)
-    incluir_disc = f.getboolean("incluir_discapacidade_non_emprego", fallback=True)
     out = []
     for a in anuncios:
-        if a["emprego"]:
-            if cats and (a["categoria"] or "").lower() not in cats:
-                continue
-            if tipos and (a["tipo"] or "").lower() not in tipos:
-                continue
-        elif not (a["discapacidade"] and incluir_disc):
+        if cats and (a["categoria"] or "").lower() not in cats:
             continue
-        if so_disc and not a["discapacidade"]:
+        if tipos and (a["tipo"] or "").lower() not in tipos:
             continue
         if ambitos and a["ambito"].lower() not in ambitos:
             continue
@@ -43,7 +36,6 @@ def filtrar(anuncios: list[dict], cfg) -> list[dict]:
 def _liña_texto(a: dict) -> str:
     extra = " · ".join(x for x in [a["tipo"], a["categoria"],
                                    f"{a['prazas']} prazas" if a["prazas"] else "",
-                                   f"♿ reserva: {a['prazas_disc']}" if a["prazas_disc"] else "",
                                    f"prazo: {a['prazo']}" if a["prazo"] else ""] if x)
     return extra
 
@@ -56,8 +48,7 @@ def enviar_telegram(anuncios: list[dict], cfg) -> bool:
         return False
     bloques, actual = [], f"<b>📰 {len(anuncios)} anuncios novos nos boletíns</b>\n"
     for a in anuncios:
-        disc = "♿ " if a["discapacidade"] else ""
-        item = (f"\n{disc}<b>[{html.escape(a['boletin'])}]</b> {html.escape((a.get('titular') or a['titulo'])[:220])}\n"
+        item = (f"\n<b>[{html.escape(a['boletin'])}]</b> {html.escape((a.get('titular') or a['titulo'])[:220])}\n"
                 f"<i>{html.escape(_liña_texto(a))}</i>\n"
                 + (f"{html.escape(a['resumo'][:300])}\n" if a["resumo"] else "")
                 + f"<a href=\"{html.escape(a['url_pdf'] or a['url'])}\">Ver anuncio</a>\n")
@@ -84,11 +75,10 @@ def enviar_correo(anuncios: list[dict], cfg, resumo: str = "") -> bool:
         return False
     filas = []
     for a in anuncios:
-        disc = '<span style="background:#e8f0fe;color:#1a56db;padding:1px 6px;border-radius:8px">♿ Discapacidade</span> ' if a["discapacidade"] else ""
         filas.append(
             f'<tr><td style="padding:10px;border-bottom:1px solid #eee">'
             f'<div style="font-size:12px;color:#666">{html.escape(a["boletin"])} · {html.escape(a["data"])} · {html.escape(a["organismo"][:80])}</div>'
-            f'<div style="font-weight:600;margin:4px 0">{disc}{html.escape(a.get("titular") or a["titulo"])}</div>'
+            f'<div style="font-weight:600;margin:4px 0">{html.escape(a.get("titular") or a["titulo"])}</div>'
             f'<div style="font-size:13px;color:#444">{html.escape(_liña_texto(a))}</div>'
             + (f'<div style="font-size:13px;margin-top:4px">{html.escape(a["resumo"])}</div>' if a["resumo"] else "")
             + f'<a href="{html.escape(a["url_pdf"] or a["url"])}" style="font-size:13px">Ver anuncio</a></td></tr>')
@@ -97,7 +87,7 @@ def enviar_correo(anuncios: list[dict], cfg, resumo: str = "") -> bool:
              + (f'<p style="background:#f5f7fa;padding:12px;border-radius:8px">{html.escape(resumo)}</p>' if resumo else "")
              + f'<table style="border-collapse:collapse;width:100%">{"".join(filas)}</table></div>')
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"Boletíns: {len(anuncios)} anuncios de emprego público/discapacidade"
+    msg["Subject"] = f"Boletíns: {len(anuncios)} anuncios de emprego público"
     msg["From"], msg["To"] = usuario, para
     msg.attach(MIMEText(corpo, "html", "utf-8"))
     try:
